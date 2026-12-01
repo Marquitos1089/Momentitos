@@ -1397,12 +1397,19 @@ function msrHTML(id){
    +'<label class="fl" for="mr-head">Kopfumfang in cm (freiwillig)</label><input class="fld" id="mr-head" inputmode="decimal" placeholder="z. B. 45" value="'+v('head')+'">'
    +'<p class="err" id="mr-err" hidden>Bitte gib mindestens Größe oder Gewicht an.</p><button class="primary" data-act="msr-save" data-v="'+(m?m.id:'')+'">'+(m?'Änderungen speichern':'Speichern')+'</button>';
 }
+var MSRY=null,MSRO=false;
+function msrKeep(){MSRY=window.scrollY;MSRO=!!document.querySelector('details.msr[open]')}
+function msrRender(){
+  var y=MSRY!=null?MSRY:window.scrollY,o=MSRY!=null?MSRO:!!document.querySelector('details.msr[open]');MSRY=null;
+  render();var d=document.querySelector('details.msr');if(d&&o)d.open=true;
+  window.scrollTo(0,y);requestAnimationFrame(function(){window.scrollTo(0,y)});setTimeout(function(){window.scrollTo(0,y)},350);
+}
 function msrSave(id){
   var cm=num($('mr-cm').value),kg=num($('mr-kg').value),hd=num($('mr-head').value),d=$('mr-date').value||iso(TODAY);
   if(cm==null&&kg==null){$('mr-err').hidden=false;return}
   var m=id?R().measures.filter(function(x){return x.id===id})[0]:null;
-  if(m){m.date=d;m.cm=cm;m.kg=kg;m.head=hd;m.up=Date.now();save();closeSheet();render();toast('Messung geändert');return}
-  R().measures.push({id:'m'+newId(),date:d,cm:cm,kg:kg,head:hd,up:Date.now()});save();closeSheet();render();toast('Messung gespeichert');
+  if(m){m.date=d;m.cm=cm;m.kg=kg;m.head=hd;m.up=Date.now();save();closeSheet();msrRender();toast('Messung geändert');return}
+  R().measures.push({id:'m'+newId(),date:d,cm:cm,kg:kg,head:hd,up:Date.now()});save();closeSheet();msrRender();toast('Messung gespeichert');
 }
 
 /* Kalender-Erinnerungen (.ics) */
@@ -2122,11 +2129,11 @@ document.addEventListener('click',function(e){
   else if(a==='iv-open'){openSheet(ivHTML(+b.getAttribute('data-v')))}
   else if(a==='iv-save')ivSave();
   else if(a==='iv-addq'){var nq=$('iv-newq').value.trim();if(!nq)return;var keep=ivCollect();R().qs.push({id:'q'+newId(),q:nq});save();$('sheet').innerHTML=ivHTML(S.iv,keep);toast('Frage hinzugefügt, sie kommt jetzt jedes Jahr')}
-  else if(a==='msr-open')openSheet(msrHTML());
-  else if(a==='msr-edit')openSheet(msrHTML(b.getAttribute('data-v')));
+  else if(a==='msr-open'){msrKeep();openSheet(msrHTML())}
+  else if(a==='msr-edit'){msrKeep();openSheet(msrHTML(b.getAttribute('data-v')))}
   else if(a==='msr-save')msrSave(b.getAttribute('data-v'));
   else if(a==='gk'){S.gk=b.getAttribute('data-v');var y0=window.scrollY;render();window.scrollTo(0,y0)}
-  else if(a==='msr-del'){var mid=b.getAttribute('data-v');R().measures=R().measures.filter(function(x){return x.id!==mid});markDel('msr:'+mid);save();render()}
+  else if(a==='msr-del'){var mid=b.getAttribute('data-v');R().measures=R().measures.filter(function(x){return x.id!==mid});markDel('msr:'+mid);save();msrRender()}
   else if(a==='ics'){download(new Blob([icsFile()],{type:'text/calendar'}),'Momentitos_Erinnerungen_'+first()+'.ics');toast('Kalenderdatei geladen. Öffne sie, um die Termine zu übernehmen.')}
   else if(a==='save')saveMoment();
   else if(a==='idea'){var it=ideaById(id);if(!it)return;closeSheet();var ik=ideaMs(id);S.add=newAdd(it.type,'',ik&&!memOf(ik)?ik:'');S.add.idea=id.indexOf('ms:')===0?'':id;S.add.ideaT=it.t;openSheet(addHTML())}
