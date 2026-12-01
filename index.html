@@ -2149,7 +2149,7 @@ document.addEventListener('click',function(e){
   else if(a==='teeth-open'){S.tooth=null;openSheet(teethHTML())}
   else if(a==='tooth'){S.tooth=b.getAttribute('data-v');teethRefresh();var te=document.querySelector('.tedit');if(te)te.scrollIntoView({block:'nearest',behavior:'smooth'})}
   else if(a==='tooth-x'){S.tooth=null;teethRefresh()}
-  else if(a==='tooth-save'){var td=$('tooth-date').value;if(!parseISO(td)){toast('Bitte wähle ein Datum.');return}var rr=R();rr.teeth=rr.teeth||{};var first=!teethOf().length;rr.teeth[S.tooth]={date:td,upd:Date.now()};S.tooth=null;save();teethRefresh();render();toast(first?'Der erste Zahn! Halte ihn doch mit einem Foto fest.':'Zahn eingetragen')}
+  else if(a==='tooth-save'){var td=$('tooth-date').value;if(!parseISO(td)){toast('Bitte wähle ein Datum.');return}var rr=R();rr.teeth=rr.teeth||{};var firstTooth=!teethOf().length;rr.teeth[S.tooth]={date:td,upd:Date.now()};S.tooth=null;save();teethRefresh();render();toast(firstTooth?'Der erste Zahn! Halte ihn doch mit einem Foto fest.':'Zahn eingetragen')}
   else if(a==='tooth-del'){var rd=R();rd.teeth[S.tooth]={date:'',upd:Date.now()};S.tooth=null;save();teethRefresh();render();toast('Zahn entfernt')}
   else if(a==='tooth-photo'){var tid=S.tooth,tdd=(R().teeth[tid]||{}).date;closeSheet();var noZ=teethOf().length===1&&!memOf('zahn');S.add=newAdd('f','',noZ?'zahn':'');S.add.ideaT=noZ?'':'Neuer Zahn: '+TT[+tid.split('-')[2]][0];if(tdd)S.add.toothDate=tdd;openSheet(addHTML());if(tdd){var ad=$('a-date');if(ad){ad.value=tdd;S.add.dateTouched=true}}}
   else if(a==='idea-qx'){var iq=$('idea-q');if(iq){iq.value='';ideaSearchRun();iq.focus()}}
