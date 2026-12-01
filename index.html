@@ -210,7 +210,7 @@ progress{width:100%;height:10px;accent-color:var(--accent);margin-top:14px}
 .chart{width:100%;height:auto;margin-top:12px;font:10px var(--font-body)}
 .chart text{fill:var(--muted)}
 details.msr summary{cursor:pointer;color:var(--accent);font:600 .85rem var(--font-body);margin-top:10px}
-.msrow{display:grid;grid-template-columns:minmax(0,1fr) auto 32px;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:.85rem}
+.msrow{display:grid;grid-template-columns:minmax(0,1fr) auto 32px 32px;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:.85rem}
 .msrow:last-child{border-bottom:0}
 .msrow small{color:var(--muted)}
 .msrow .icon-btn{width:30px;height:30px}
@@ -422,6 +422,7 @@ var P={
  play:'<polygon points="6 3 20 12 6 21 6 3"/>',
  pause:'<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>',
  redo:'<polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>',
+ pen:'<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/>',
  trash:'<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/>',
  down:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
  up:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>',
@@ -1271,7 +1272,7 @@ function growthHTML(){
   if(ms.length){
     var lt=ms[ms.length-1];
     out+='<div class="card pad"><p style="margin:0"><strong>'+fmtNum(lt.cm)+' cm</strong>'+(lt.kg!=null?' · '+fmtNum(lt.kg,2)+' kg':'')+'<span class="tag"> am '+fmtShort(parseISO(lt.date))+'</span></p>'+growthChips(ms)+chartHTML(ms,growthKey(ms))
-     +'<details class="msr"><summary>Alle '+ms.length+' Messungen</summary>'+ms.slice().reverse().map(function(x){return '<div class="msrow"><span>'+fmtShort(parseISO(x.date))+'<small> · '+ageText(parseISO(x.date))+'</small></span><span>'+[x.cm!=null?fmtNum(x.cm)+' cm':'',x.kg!=null?fmtNum(x.kg,2)+' kg':'',x.head!=null?'KU '+fmtNum(x.head)+' cm':''].filter(Boolean).join(' · ')+'</span><button class="icon-btn" data-act="msr-del" data-v="'+x.id+'" data-confirm="✕?" aria-label="Messung löschen">'+ic('trash',14)+'</button></div>'}).join('')+'</details></div>';
+     +'<details class="msr"><summary>Alle '+ms.length+' Messungen</summary>'+ms.slice().reverse().map(function(x){return '<div class="msrow"><span>'+fmtShort(parseISO(x.date))+'<small> · '+ageText(parseISO(x.date))+'</small></span><span>'+[x.cm!=null?fmtNum(x.cm)+' cm':'',x.kg!=null?fmtNum(x.kg,2)+' kg':'',x.head!=null?'KU '+fmtNum(x.head)+' cm':''].filter(Boolean).join(' · ')+'</span><button class="icon-btn" data-act="msr-edit" data-v="'+x.id+'" aria-label="Messung bearbeiten">'+ic('pen',14)+'</button><button class="icon-btn" data-act="msr-del" data-v="'+x.id+'" data-confirm="✕?" aria-label="Messung löschen">'+ic('trash',14)+'</button></div>'}).join('')+'</details></div>';
   }else out+='<p class="tag">Noch keine Messung. Die Werte aus dem gelben U-Heft lassen sich gut nachtragen.</p>';
   out+='<button class="dash" data-act="msr-open">'+ic('plus',18)+'Messung eintragen</button>';
   return out;
@@ -1386,18 +1387,22 @@ function ivSave(){
 }
 
 /* Messung */
-function msrHTML(){
-  return '<div class="grab"></div><div class="sh-head"><h2>Messung eintragen</h2><button class="icon-btn" data-act="close" aria-label="Schließen">'+ic('x',18)+'</button></div>'
-   +'<label class="fl" for="mr-date">Datum</label><input class="fld" type="date" id="mr-date" value="'+iso(TODAY)+'" max="'+iso(TODAY)+'">'
-   +'<label class="fl" for="mr-cm">Größe in cm</label><input class="fld" id="mr-cm" inputmode="decimal" placeholder="z. B. 74,5" data-focus>'
-   +'<label class="fl" for="mr-kg">Gewicht in kg</label><input class="fld" id="mr-kg" inputmode="decimal" placeholder="z. B. 9,2">'
-   +'<label class="fl" for="mr-head">Kopfumfang in cm (freiwillig)</label><input class="fld" id="mr-head" inputmode="decimal" placeholder="z. B. 45">'
-   +'<p class="err" id="mr-err" hidden>Bitte gib mindestens Größe oder Gewicht an.</p><button class="primary" data-act="msr-save">Speichern</button>';
+function msrHTML(id){
+  var m=id?R().measures.filter(function(x){return x.id===id})[0]:null;
+  function v(n){return m&&m[n]!=null?String(m[n]).replace('.',','):''}
+  return '<div class="grab"></div><div class="sh-head"><h2>'+(m?'Messung bearbeiten':'Messung eintragen')+'</h2><button class="icon-btn" data-act="close" aria-label="Schließen">'+ic('x',18)+'</button></div>'
+   +'<label class="fl" for="mr-date">Datum</label><input class="fld" type="date" id="mr-date" value="'+(m?m.date:iso(TODAY))+'" max="'+iso(TODAY)+'">'
+   +'<label class="fl" for="mr-cm">Größe in cm</label><input class="fld" id="mr-cm" inputmode="decimal" placeholder="z. B. 74,5" value="'+v('cm')+'" data-focus>'
+   +'<label class="fl" for="mr-kg">Gewicht in kg</label><input class="fld" id="mr-kg" inputmode="decimal" placeholder="z. B. 9,2" value="'+v('kg')+'">'
+   +'<label class="fl" for="mr-head">Kopfumfang in cm (freiwillig)</label><input class="fld" id="mr-head" inputmode="decimal" placeholder="z. B. 45" value="'+v('head')+'">'
+   +'<p class="err" id="mr-err" hidden>Bitte gib mindestens Größe oder Gewicht an.</p><button class="primary" data-act="msr-save" data-v="'+(m?m.id:'')+'">'+(m?'Änderungen speichern':'Speichern')+'</button>';
 }
-function msrSave(){
+function msrSave(id){
   var cm=num($('mr-cm').value),kg=num($('mr-kg').value),hd=num($('mr-head').value),d=$('mr-date').value||iso(TODAY);
   if(cm==null&&kg==null){$('mr-err').hidden=false;return}
-  R().measures.push({id:'m'+newId(),date:d,cm:cm,kg:kg,head:hd});save();closeSheet();render();toast('Messung gespeichert');
+  var m=id?R().measures.filter(function(x){return x.id===id})[0]:null;
+  if(m){m.date=d;m.cm=cm;m.kg=kg;m.head=hd;m.up=Date.now();save();closeSheet();render();toast('Messung geändert');return}
+  R().measures.push({id:'m'+newId(),date:d,cm:cm,kg:kg,head:hd,up:Date.now()});save();closeSheet();render();toast('Messung gespeichert');
 }
 
 /* Kalender-Erinnerungen (.ics) */
@@ -1805,7 +1810,7 @@ function ritOptions(sel){
 function ritDefaultDate(tag){var p=(tag||'').split('-'),d=null;if(p[0]==='monat')d=addMonths(BIRTH,+p[1]);else if(p[0]==='geb')d=bday(+p[1]);if(!d||d>TODAY)d=TODAY;return iso(d)}
 var REC=null;
 function capHTML(){
-  var A=S.add,t=A.type,txt={f:'Fotos auswählen (auch mehrere)',v:'Video auswählen oder aufnehmen',s:'Audiodatei auswählen'}[t];
+  var A=S.add,t=A.type,txt={f:'Fotos auswählen (auch mehrere)',v:'Vorhandenes Video auswählen',s:'Audiodatei auswählen'}[t];
   var acc={f:'image/*',v:'video/*',s:'audio/*'}[t];
   var inner;
   if(t==='f'&&A.photos.length){
@@ -1820,6 +1825,9 @@ function capHTML(){
   var out='<label class="drop" for="a-file">'+inner+'</label><input class="vh" type="file" id="a-file" accept="'+acc+'"'+(t==='f'?' multiple':'')+'>';
   if(t==='s'){
     out+=recRow('add');
+  }
+  if(t==='v'&&!A.busy){
+    out+='<label class="ghost" for="a-vcam" style="margin-top:8px;cursor:pointer">'+ic('video',16)+'Video aufnehmen</label><input class="vh" type="file" id="a-vcam" accept="video/*" capture="environment">';
   }
   if(t==='f'&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){
     var gh=A.rit?ghostFor(A.rit):null;
@@ -2030,7 +2038,7 @@ async function mergeFile(file){
       var rr=rk.rit||emptyRit(),lr=lk.rit=lk.rit||emptyRit();
       ['letters','interviews','teeth'].forEach(function(t){lr[t]=lr[t]||{};for(var y in (rr[t]||{})){if(t==='letters'&&del['lt:'+y])continue;if(!lr[t][y]||newer(rr[t][y],lr[t][y])){var keepUrl=lr[t][y]&&lr[t][y].url;lr[t][y]=rr[t][y];if(t==='letters'&&rr[t][y].mediaId){need.push(rr[t][y].mediaId);if(keepUrl)URL.revokeObjectURL(keepUrl)}}}});
       for(var ly in lr.letters)if(del['lt:'+ly]){var dl=lr.letters[ly];if(dl.mediaId)dbDel('media:'+dl.mediaId).catch(function(){});if(dl.url)URL.revokeObjectURL(dl.url);delete lr.letters[ly]}
-      (rr.measures||[]).forEach(function(x){if(!del['msr:'+x.id]&&!lr.measures.some(function(y){return y.id===x.id}))lr.measures.push(x)});
+      (rr.measures||[]).forEach(function(x){if(del['msr:'+x.id])return;var i=-1;lr.measures.forEach(function(y,j){if(y.id===x.id)i=j});if(i<0)lr.measures.push(x);else if((x.up||0)>(lr.measures[i].up||0))lr.measures[i]=x});
       lr.measures=lr.measures.filter(function(x){return !del['msr:'+x.id]});
       lr.hid=Object.assign({},rr.hid||{},lr.hid||{});
       (rr.qs||[]).forEach(function(x){if(!lr.qs.some(function(y){return y.id===x.id}))lr.qs.push(x)});
@@ -2115,7 +2123,8 @@ document.addEventListener('click',function(e){
   else if(a==='iv-save')ivSave();
   else if(a==='iv-addq'){var nq=$('iv-newq').value.trim();if(!nq)return;var keep=ivCollect();R().qs.push({id:'q'+newId(),q:nq});save();$('sheet').innerHTML=ivHTML(S.iv,keep);toast('Frage hinzugefügt, sie kommt jetzt jedes Jahr')}
   else if(a==='msr-open')openSheet(msrHTML());
-  else if(a==='msr-save')msrSave();
+  else if(a==='msr-edit')openSheet(msrHTML(b.getAttribute('data-v')));
+  else if(a==='msr-save')msrSave(b.getAttribute('data-v'));
   else if(a==='gk'){S.gk=b.getAttribute('data-v');var y0=window.scrollY;render();window.scrollTo(0,y0)}
   else if(a==='msr-del'){var mid=b.getAttribute('data-v');R().measures=R().measures.filter(function(x){return x.id!==mid});markDel('msr:'+mid);save();render()}
   else if(a==='ics'){download(new Blob([icsFile()],{type:'text/calendar'}),'Momentitos_Erinnerungen_'+first()+'.ics');toast('Kalenderdatei geladen. Öffne sie, um die Termine zu übernehmen.')}
@@ -2227,7 +2236,7 @@ document.addEventListener('change',function(e){
   if(t.id==='sync-in'||t.id==='w-sync'){mergeFile(f).then(function(){if(t.id==='w-sync'&&!isEmptyLocal()){S.tab='home';render()}});t.value='';return}
   if(t.id==='m-file'){setCustomMusic(f,f.name.replace(/\.[^.]+$/,''));$('fmusic').innerHTML=musicChips();toast('Musik gewählt: '+S.musicName);t.value='';return}
   if(t.id==='lt-file'&&S.lt){var LT=S.lt;LT.blob=f;LT.file=f.name;refreshLt();mediaInfo(f,'s').then(function(o){LT.dur=Math.round(o.dur)||0;if(LT.dur)LT.file=f.name+' · '+mmss(LT.dur*1000);refreshLt()});return}
-  if(t.id!=='a-file'||!S.add)return;
+  if((t.id!=='a-file'&&t.id!=='a-vcam')||!S.add)return;
   if(S.add.type==='f'){var A=S.add,fl=[].slice.call(t.files),bad=0;t.value='';if(!A.photos.length)applyFileDate(A,fl[0]);A.busy=(A.busy||0)+1;refreshCap();
     (function next(i){if(i>=fl.length){A.busy--;if(bad)toast(bad===1?'Ein Bild kann der Browser nicht lesen.':bad+' Bilder kann der Browser nicht lesen.');refreshCap();return}
       shrink(fl[i],function(url,hq){if(url)A.photos.push({pid:newId(),img:url,hq:false,blob:hq||null,srcFile:fl[i]});else bad++;refreshCap();next(i+1)})})(0)}
