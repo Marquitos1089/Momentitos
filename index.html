@@ -452,7 +452,16 @@ function fmtDate(d){return d.getDate()+'. '+MON[d.getMonth()]+' '+d.getFullYear(
 function fmtShort(d){return d.getDate()+'. '+MABB[d.getMonth()]+' '+d.getFullYear()}
 function ageMonths(d){var m=(d.getFullYear()-BIRTH.getFullYear())*12+d.getMonth()-BIRTH.getMonth();if(d.getDate()<BIRTH.getDate())m--;return Math.max(m,0)}
 function ageDays(d){return Math.max(Math.round((d-BIRTH)/DAY),0)}
+function preDays(d){return Math.round((BIRTH-d)/DAY)}
+function sswOf(d){var b=preDays(d);if(b<=0||b>294)return 0;return Math.max(1,Math.floor((280-b)/7)+1)}
+function coverAge(d){
+  if(preDays(d)>0){var w=sswOf(d);return w?[w,'SSW']:['–','vor Geburt']}
+  var mo=ageMonths(d),big;
+  if(mo<1){big=ageDays(d);return [big,big===1?'Tag':'Tage']}
+  return [mo,mo===1?'Monat':'Monate'];
+}
 function ageText(d){
+  if(preDays(d)>0){var w=sswOf(d);return w?'Schwangerschaft, '+w+'. SSW':'Vor der Geburt'}
   var m=ageMonths(d);
   if(m<1){var n=ageDays(d);return n===0?'Tag der Geburt':(n===1?'1 Tag':n+' Tage')}
   if(m<12)return m===1?'1 Monat':m+' Monate';
@@ -647,8 +656,7 @@ function fillPics(m){if(m.pics&&m.pics[0]&&!m.pics[0].img)m.pics[0].img=m.img;re
 function coverHue(m){return {f:210,v:265,s:150}[m.type]}
 function coverAx(m){return (m.id*13)%36-16}
 function cover(m,size){
-  var h=coverHue(m),mo=ageMonths(m.date),big,lab;
-  if(mo<1){big=ageDays(m.date);lab=big===1?'Tag':'Tage'}else{big=mo;lab=mo===1?'Monat':'Monate'}
+  var h=coverHue(m),ca=coverAge(m.date),big=ca[0],lab=ca[1];
   return '<div class="cover '+(size||'')+'" style="--h:'+h+';--ax:'+coverAx(m)+'%">'
    +(m.img?'<img src="'+m.img+'" alt="">':'')
    +'<span class="cb">'+ic(typeIcon(m.type),size==='lg'?18:14)+'</span>'
@@ -1001,8 +1009,7 @@ function drawCoverCanvas(ctx,W,H,m,img){
   ctx.fillStyle='hsl('+hue+',34%,23%)';ctx.fillRect(0,0,W,H);
   var d=W*.8,cx=W-(coverAx(m)/100)*W-d/2,cy=-.28*H+d/2;
   ctx.fillStyle='hsl('+hue+',34%,30%)';ctx.beginPath();ctx.arc(cx,cy,d/2,0,Math.PI*2);ctx.fill();
-  var mo=ageMonths(m.date),big,lab;
-  if(mo<1){big=ageDays(m.date);lab=big===1?'Tag':'Tage'}else{big=mo;lab=mo===1?'Monat':'Monate'}
+  var ca=coverAge(m.date),big=ca[0],lab=ca[1];
   var fs=W*.4;ctx.fillStyle='#F1EEFF';ctx.textAlign='left';ctx.textBaseline='top';
   ctx.font='700 '+fs+'px '+FD;setLS(ctx,-fs*.04);ctx.fillText(String(big),W*.08,H*.09);
   ctx.font='600 '+(W*.04)+'px '+FB;setLS(ctx,W*.04*.08);ctx.globalAlpha=.75;ctx.fillText(lab.toUpperCase(),W*.08,H*.09+fs*.9+W*.012);
@@ -1637,7 +1644,7 @@ function detailHTML(m){
       media+='<div class="wave" aria-hidden="true">'+bars+'</div><p class="meta">'+typeName(m.type)+' · '+mmss(m.dur*1000)+' · Beispiel ohne Datei</p>'}
   }
   return '<div class="grab"></div><div class="sh-head"><span class="tag">'+fmtDate(m.date)+'</span><button class="icon-btn" data-act="close" aria-label="Schließen">'+ic('x',18)+'</button></div>'
-   +'<div class="det">'+media+'<h2>'+esc(m.title)+'</h2><p class="meta">'+ageText(m.date)+' alt</p>'
+   +'<div class="det">'+media+'<h2>'+esc(m.title)+'</h2><p class="meta">'+ageText(m.date)+(preDays(m.date)>0?'':' alt')+'</p>'
    +(m.note?'<p class="nt">'+esc(m.note)+'</p>':'')
    +'<div class="pills"><span class="pill n">'+ic(typeIcon(m.type),14)+typeName(m.type)+'</span>'+(ms?'<span class="pill">'+ic('star',14)+'Meilenstein: '+esc(ms.label)+'</span>':'')+(m.rit?'<span class="pill">'+ic('repeat',14)+esc(ritLabel(m.rit))+'</span>':'')+'</div>'
  +orderHTML(m)
@@ -1954,6 +1961,7 @@ async function saveMoment(){
   var A=S.add,d=parseISO($('a-date').value)||TODAY;
   if(d>TODAY)d=TODAY;
   if(!title){titleState();$('a-title').focus();return}
+  if(preDays(d)>294&&A.oldOk!==iso(d)){A.oldOk=iso(d);toast('Das Datum liegt mehr als 10 Monate vor der Geburt. Stimmt das Jahr? Tippe nochmal auf Speichern, um es so zu übernehmen.');$('a-date').focus();return}
   if(A.edit){
     var em=memById(A.edit);if(!em){closeSheet();return}
     if(em.type==='f')await storePics(em,A);
