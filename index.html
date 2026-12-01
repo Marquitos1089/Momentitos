@@ -588,9 +588,36 @@ function typeName(t){return {f:'Foto',v:'Video',s:'Sprachnachricht'}[t]}
 var DB=null,saveTimer=null;
 function dbOpen(){return new Promise(function(res,rej){
   if(!window.indexedDB){rej(new Error('kein IndexedDB'));return}
-  var r=indexedDB.open('momenli',1);
+  var r=indexedDB.open('momentitos',1);
   r.onupgradeneeded=function(){r.result.createObjectStore('kv')};
-  r.onsuccess=function(){res(r.result)};r.onerror=function(){rej(r.error)};
+  r.onsuccess=function(){var db=r.result;dbMigrate(db).then(function(){res(db)},function(){res(db)})};r.onerror=function(){rej(r.error)};
+})}
+/* Einmalige Übernahme: Bis Dezember 2026 hieß die Datenbank 'momenli'. Ist die neue Datenbank leer
+   und gibt es die alte, werden alle Einträge aller Speicher kopiert. Die alte Datenbank bleibt unverändert
+   erhalten (nicht gelöscht). Nur diese Funktion öffnet sie, nur lesend. */
+function dbMigrate(db){return new Promise(function(res){
+  var c;try{c=db.transaction('kv','readonly').objectStore('kv').count()}catch(e){res();return}
+  c.onerror=function(){res()};
+  c.onsuccess=function(){
+    if(c.result>0){res();return}
+    var o;try{o=indexedDB.open('momenli')}catch(e){res();return}
+    o.onupgradeneeded=function(){o.transaction.abort()};/* alte Datenbank gibt es nicht: nicht anlegen */
+    o.onerror=function(e){if(e&&e.preventDefault)e.preventDefault();res()};
+    o.onsuccess=function(){
+      var old=o.result,names=[].slice.call(old.objectStoreNames).filter(function(n){return db.objectStoreNames.contains(n)});
+      if(!names.length){old.close();res();return}
+      var rt=old.transaction(names,'readonly'),recs=[];
+      names.forEach(function(n){rt.objectStore(n).openCursor().onsuccess=function(e){var cur=e.target.result;if(cur){recs.push([n,cur.key,cur.value]);cur.continue()}}});
+      rt.onerror=rt.onabort=function(){old.close();res()};
+      rt.oncomplete=function(){
+        old.close();
+        if(!recs.length){res();return}
+        var wt=db.transaction(names,'readwrite');
+        recs.forEach(function(x){var st=wt.objectStore(x[0]);if(st.keyPath!=null)st.put(x[2]);else st.put(x[2],x[1])});
+        wt.oncomplete=wt.onerror=wt.onabort=function(){res()};
+      };
+    };
+  };
 })}
 function dbReq(mode,fn){return new Promise(function(res,rej){
   if(!DB){res(null);return}
@@ -1428,6 +1455,7 @@ function icsFile(){
   var n=first(),ev=[],stamp=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+Z$/,'Z');
   function alarm(title,trig){return ['BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc(title),'TRIGGER:'+trig,'END:VALARM']}
   function E(key,d,title,desc,rrule,alarms){
+    /* UID bewusst mit dem alten Namen 'momenli' lassen: Neue UIDs würden bereits importierte Termine im Kalender doppelt anlegen. */
     ev.push(['BEGIN:VEVENT','UID:momenli-'+S.cur+'-'+key+'@momenli','DTSTAMP:'+stamp,'DTSTART;VALUE=DATE:'+icsDate(d),'DTEND;VALUE=DATE:'+icsDate(new Date(d.getFullYear(),d.getMonth(),d.getDate()+1)),
       'SUMMARY:'+icsEsc(title),'DESCRIPTION:'+icsEsc(desc),'TRANSP:TRANSPARENT'].concat(rrule?['RRULE:'+rrule]:[])
       .concat([].concat.apply([],alarms.map(function(a){return alarm(title,a)}))).concat(['END:VEVENT']).join('\r\n'));
@@ -2005,7 +2033,7 @@ async function buildBackup(forSync){
     for(var i=0;i<am.length;i++){var m=am[i];if(m.media){var b=await dbGet('media:'+m.id);if(b)media[m.id]=await blobToData(b)}}
     var al=allLetters();for(var j=0;j<al.length;j++){if(al[j].mediaId){var lb=await dbGet('media:'+al[j].mediaId);if(lb)media[al[j].mediaId]=await blobToData(lb)}}
     var mu=await dbGet('music'),music=mu&&mu.blob?{name:mu.name,data:await blobToData(mu.blob)}:null;
-    return new Blob([JSON.stringify({app:'momenli',v:1,created:new Date().toISOString(),state:snapshot(),media:media,hq:hq,orig:orig,music:music})],{type:'application/json'});
+    return new Blob([JSON.stringify({app:'momentitos',v:1,created:new Date().toISOString(),state:snapshot(),media:media,hq:hq,orig:orig,music:music})],{type:'application/json'});
 }
 async function backup(){
   toast('Sicherung wird erstellt …');
@@ -2029,7 +2057,7 @@ function newer(a,b){return (a&&a.upd||0)>(b&&b.upd||0)}
 async function mergeFile(file){
   try{
     var o=JSON.parse(await file.text());
-    if(!o||o.app!=='momenli'||!o.state)throw new Error('kein Momentitos');
+    if(!o||(o.app!=='momentitos'&&o.app!=='momenli')||!o.state)/* alte Dateien hießen 'momenli' */throw new Error('kein Momentitos');
     if(isEmptyLocal()){await restore(file);return}
     syncKid();
     var hs=await hqsLoad(),rs=o.state,rkids=rs.kids||[{kid:'k1',profile:rs.profile,ms:rs.ms,mem:rs.mem,sample:rs.sample}],media=o.media||{},need=[],added=0,changed=0,newKids=0;
@@ -2075,7 +2103,7 @@ async function mergeFile(file){
 async function restore(file){
   try{
     var o=JSON.parse(await file.text());
-    if(!o||o.app!=='momenli'||!o.state)throw new Error('kein Momentitos');
+    if(!o||(o.app!=='momentitos'&&o.app!=='momenli')||!o.state)/* alte Dateien hießen 'momenli' */throw new Error('kein Momentitos');
     revokeAll();await dbClear();
     for(var k in (o.media||{})){var b=await (await fetch(o.media[k])).blob();await dbPut('media:'+k,b)}
     HQS={};for(var hk in (o.hq||{})){await dbPut('photo:'+hk,await (await fetch(o.hq[hk])).blob());HQS[hk]=1}
@@ -2280,7 +2308,7 @@ if(/^https?:$/.test(location.protocol)){
   render();
   if(!DB)toast('Hinweis: Dieser Browser speichert hier nicht dauerhaft.');
 })();
-window.__momenli={S:S,save:save,buildFilm:buildFilm,ed:function(){return ED}};
+window.__momentitos={S:S,save:save,buildFilm:buildFilm,ed:function(){return ED}};
 })();
 </script>
 </body>
