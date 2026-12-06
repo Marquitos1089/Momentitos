@@ -1,6 +1,6 @@
 /* Momentitos Service Worker: hält die App offline verfügbar.
    Bei jeder neuen Version VERSION hochzählen, damit Geräte die neue Seite laden. */
-var VERSION = 'momentitos-v39';
+var VERSION = 'momentitos-v42';
 var FILES = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', function (e) {
@@ -17,7 +17,9 @@ self.addEventListener('fetch', function (e) {
   if (req.mode === 'navigate') {
     // Seite: erst Netz (neueste Version), sonst aus dem Speicher
     e.respondWith(fetch(req).then(function (r) {
-      var copy = r.clone(); caches.open(VERSION).then(function (c) { c.put('./index.html', copy); }); return r;
+      // Nur eine fehlerfreie Antwort merken, sonst startet die App offline mit einer Fehlerseite
+      if (r.ok && r.type === 'basic') { var copy = r.clone(); caches.open(VERSION).then(function (c) { c.put('./index.html', copy); }); }
+      return r;
     }).catch(function () { return caches.match('./index.html'); }));
     return;
   }

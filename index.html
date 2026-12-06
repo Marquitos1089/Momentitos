@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="claude:viewport-fit-sides" content="cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#FBF6EF">
 <meta name="description" content="Momentitos: alle Momente und Meilensteine deines Babys an einem Ort. Jeder Moment zählt.">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -393,6 +395,7 @@ button.trow.tl:last-child{border-bottom:0}
 .tleg span{display:inline-flex;align-items:center;gap:6px}.tleg i{width:10px;height:10px;border-radius:50%}
 .tedit{margin-top:4px;border:1.5px solid var(--accent)}
 button.trow.tl{justify-content:flex-start}button.trow.tl span{text-align:left;align-items:flex-start}
+/*LEGAL-CSS*/.linkbtn{background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline;cursor:pointer}.legal-links{text-align:center}.legal{padding-bottom:24px}.legal h3{font:700 1rem var(--font-display);margin:20px 0 6px}.legal p,.legal li{font-size:.9rem;line-height:1.55;margin:0 0 8px}.legal ul{padding-left:20px;margin:0 0 8px}.legal a{color:var(--accent)}.legal mark{background:#FFE8A3;color:#1F2A26;padding:0 3px;border-radius:4px}/*LEGAL-CSS-END*/
 </style>
 </head>
 <body>
@@ -672,7 +675,7 @@ function revokeAll(){allMem().concat(allLetters()).forEach(function(m){if(m.url)
 function okey(m){return m.ord!=null?m.ord:m.id}
 function sameDay(m){var d=iso(m.date);return S.mem.filter(function(x){return iso(x.date)===d}).sort(function(a,b){return okey(a)-okey(b)})}
 function orderHTML(m){var l=sameDay(m);if(l.length<2)return '';var i=l.indexOf(m);
-  return '<div class="ordr"><span class="small">Reihenfolge an diesem Tag: '+(i+1)+' von '+l.length+'</span><div class="btns" style="margin-top:6px"><button class="ghost" data-act="mem-ord" data-id="'+m.id+'" data-v="-1"'+(i===0?' disabled':'')+'>↓ Früher am Tag</button><button class="ghost" data-act="mem-ord" data-id="'+m.id+'" data-v="1"'+(i===l.length-1?' disabled':'')+'>↑ Später am Tag</button></div></div>'}
+  return '<div class="ordr"><span class="small">Reihenfolge an diesem Tag: '+(i+1)+' von '+l.length+'</span><div class="btns" style="margin-top:6px"><button class="ghost" data-act="mem-ord" data-id="'+esc(m.id)+'" data-v="-1"'+(i===0?' disabled':'')+'>↓ Früher am Tag</button><button class="ghost" data-act="mem-ord" data-id="'+esc(m.id)+'" data-v="1"'+(i===l.length-1?' disabled':'')+'>↑ Später am Tag</button></div></div>'}
 function picsOf(m){if(m.pics&&m.pics.length)return m.pics;return m.img&&m.type==='f'?[{pid:m.id,img:m.img,hq:!!m.hq}]:[]}
 function setPics(m,l){m.pics=l;m.img=l.length?l[0].img:null;m.hq=false}
 function delPics(m){picsOf(m).forEach(function(p){if(p.hq)dbDel('photo:'+p.pid).catch(function(){});if(p.orig)dbDel('orig:'+p.pid).catch(function(){})})}
@@ -685,7 +688,7 @@ function coverAx(m){return (m.id*13)%36-16}
 function cover(m,size){
   var h=coverHue(m),ca=coverAge(m.date),big=ca[0],lab=ca[1];
   return '<div class="cover '+(size||'')+'" style="--h:'+h+';--ax:'+coverAx(m)+'%">'
-   +(m.img?'<img src="'+m.img+'" alt="">':'')
+   +(m.img?'<img src="'+esc(m.img)+'" alt="">':'')
    +'<span class="cb">'+ic(typeIcon(m.type),size==='lg'?18:14)+'</span>'
    +(m.ms?'<span class="cs2">'+ic('star',size==='lg'?18:14)+'</span>':'')
    +(m.pics&&m.pics.length>1?'<span class="cnt">'+m.pics.length+'</span>':'')
@@ -732,7 +735,7 @@ function homeHTML(){
   list.forEach(function(m){
     var mo=ageMonths(m.date);
     if(mo!==cur){cur=mo;out+='<h2 class="gh" id="mon-'+mo+'">'+(mo===0?'Erster Monat':'Monat '+mo)+'<span>'+MON[m.date.getMonth()]+' '+m.date.getFullYear()+'</span></h2>'}
-    out+='<button class="row" data-act="open" data-id="'+m.id+'">'+cover(m,'sm')+'<div><h3>'+esc(m.title)+'</h3><p class="meta">'+fmtShort(m.date)+' · '+ageText(m.date)+'</p><p class="nt">'+esc(m.note||'')+'</p></div></button>';
+    out+='<button class="row" data-act="open" data-id="'+esc(m.id)+'">'+cover(m,'sm')+'<div><h3>'+esc(m.title)+'</h3><p class="meta">'+fmtShort(m.date)+' · '+ageText(m.date)+'</p><p class="nt">'+esc(m.note||'')+'</p></div></button>';
   });
   return out;
 }
@@ -747,9 +750,9 @@ function msBody(compact){
   if(compact){op=op.slice(0,3);out+='<p class="tag" style="margin:4px 0 10px">Noch offen:</p>'}
   else out+='<h2 class="h3x">Offen</h2><p class="tag" style="margin:-4px 0 10px">Tippe auf einen Meilenstein, um ein Foto, Video oder eine Sprachnachricht dazu zu speichern.</p>';
   op.forEach(function(m){
-    out+='<div class="ms"><span class="mk">'+ic('star',18)+'</span><div class="ms-open" role="button" tabindex="0" data-act="ms-moment" data-id="'+m.id+'" title="Moment zu diesem Meilenstein anlegen"><h3>'+esc(m.label)+(m.custom?'<span class="own">Eigener</span>':'')+'</h3><p class="meta">'+esc(m.when)+'</p></div><div style="display:flex;gap:6px">'
-     +(m.custom?'<button class="icon-btn" data-act="ms-del" data-id="'+m.id+'" aria-label="Meilenstein löschen">'+ic('trash',16)+'</button>':'')
-     +'<button class="mini" data-act="ms-done" data-id="'+m.id+'">Erreicht</button></div></div>';
+    out+='<div class="ms"><span class="mk">'+ic('star',18)+'</span><div class="ms-open" role="button" tabindex="0" data-act="ms-moment" data-id="'+esc(m.id)+'" title="Moment zu diesem Meilenstein anlegen"><h3>'+esc(m.label)+(m.custom?'<span class="own">Eigener</span>':'')+'</h3><p class="meta">'+esc(m.when)+'</p></div><div style="display:flex;gap:6px">'
+     +(m.custom?'<button class="icon-btn" data-act="ms-del" data-id="'+esc(m.id)+'" aria-label="Meilenstein löschen">'+ic('trash',16)+'</button>':'')
+     +'<button class="mini" data-act="ms-done" data-id="'+esc(m.id)+'">Erreicht</button></div></div>';
   });
   if(compact)return out+'<button class="dash" data-act="ms-toggle">Alle '+tot+' Meilensteine zeigen</button>';
   if(S.msForm){
@@ -759,7 +762,7 @@ function msBody(compact){
   if(!dn.length)out+='<p class="tag">Noch keiner. Tippe bei einem offenen Meilenstein auf „Erreicht“ oder wähle ihn beim Speichern eines Moments aus.</p>';
   dn.forEach(function(m){
     var mm=memOf(m.id);
-    out+='<button class="ms done open" data-act="open" data-id="'+mm.id+'"><span class="mk">'+ic('check',18)+'</span><div><h3>'+esc(m.label)+(m.custom?'<span class="own">Eigener</span>':'')+'</h3><p class="meta">'+fmtShort(mm.date)+' · '+ageText(mm.date)+'</p></div><span></span></button>';
+    out+='<button class="ms done open" data-act="open" data-id="'+esc(mm.id)+'"><span class="mk">'+ic('check',18)+'</span><div><h3>'+esc(m.label)+(m.custom?'<span class="own">Eigener</span>':'')+'</h3><p class="meta">'+fmtShort(mm.date)+' · '+ageText(mm.date)+'</p></div><span></span></button>';
   });
   return out+'<button class="dash" data-act="ms-toggle">Meilensteine einklappen</button>';
 }
@@ -802,6 +805,7 @@ function profileHTML(){
    +'<div class="btns"><button class="ghost" data-act="tour">'+ic('book',16)+'Anleitung ansehen</button></div>'
    +(installEvt?'<div class="btns"><button class="ghost" data-act="install">'+ic('phone',16)+'Als App installieren</button></div>':'')
    +'</div>'
+   +legalSectionHTML()
    +'<h2 class="h2">Neu anfangen</h2><div class="card pad danger"><p class="small" style="margin-top:0">Vorsicht: Diese Knöpfe ersetzen oder löschen Daten auf diesem Gerät. Mach vorher eine Sicherung.</p><div class="btns">'
    +(S.sample?'':'<button class="ghost" data-act="sample" data-confirm="Wirklich? Ersetzt alles">Beispieldaten laden</button>')
    +(S.kids.length>1?'<button class="ghost warn" data-act="kid-del" data-confirm="'+esc(first())+' wirklich entfernen?">'+ic('trash',16)+esc(first())+' entfernen</button>':'')
@@ -1235,8 +1239,8 @@ function dueCount(){try{if(Date.now()-appStart()<7*DAY)return 0;return dueItems(
 
 function slotHTML(tag,label){
   var m=ritMem(tag);
-  if(m)return '<button class="slot" data-act="open" data-id="'+m.id+'">'+cover(m,'sm')+'<span>'+label+'</span></button>';
-  return '<button class="slot" data-act="rit-photo" data-v="'+tag+'"><span class="slot-e">'+ic('plus',18)+'</span><span>'+label+'</span></button>';
+  if(m)return '<button class="slot" data-act="open" data-id="'+esc(m.id)+'">'+cover(m,'sm')+'<span>'+label+'</span></button>';
+  return '<button class="slot" data-act="rit-photo" data-v="'+esc(tag)+'"><span class="slot-e">'+ic('plus',18)+'</span><span>'+label+'</span></button>';
 }
 var GK={cm:['Größe','cm'],kg:['Gewicht','kg'],head:['Kopfumfang','cm']};
 function chartPts(ms,k){return ms.map(function(x){return [ageMonths(parseISO(x.date))+((parseISO(x.date).getDate()-BIRTH.getDate()+30)%30)/30,x[k]]}).filter(function(p){return p[1]!=null&&p[1]!==''})}
@@ -1271,7 +1275,7 @@ function teethSVG(big){
   teethIds().forEach(function(id){
     var p=id.split('-'),n=+p[2],up=p[0]==='o',ang=TANG[n]*(p[1]==='r'?-1:1),rad=ang*Math.PI/180;
     var x=150+104*Math.sin(rad),y=up?(158-118*Math.cos(rad)):(182+118*Math.cos(rad)),w=TSZ[n][0],h=TSZ[n][1],rot=up?ang:-ang,has=t[id]&&t[id].date,c=TT[n][1];
-    out+='<g'+(big?' class="tooth" data-act="tooth" data-v="'+id+'" role="button" tabindex="0" aria-label="'+esc(toothName(id))+(has?', da seit '+fmtShort(parseISO(t[id].date)):', noch nicht da')+'"':'')+' transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+') rotate('+rot.toFixed(1)+')">'
+    out+='<g'+(big?' class="tooth" data-act="tooth" data-v="'+esc(id)+'" role="button" tabindex="0" aria-label="'+esc(toothName(id))+(has?', da seit '+fmtShort(parseISO(t[id].date)):', noch nicht da')+'"':'')+' transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+') rotate('+rot.toFixed(1)+')">'
       +(big?'<rect x="'+(-w/2-6)+'" y="'+(-h/2-6)+'" width="'+(w+12)+'" height="'+(h+12)+'" fill="transparent"/>':'')
       +'<rect x="'+(-w/2)+'" y="'+(-h/2)+'" width="'+w+'" height="'+h+'" rx="'+(n<4?w*0.45:9)+'" fill="'+(has?c:'#fff')+'" stroke="'+(sel===id?'var(--ink)':c)+'" stroke-width="'+(sel===id?3:2)+'"'+(has?'':' stroke-opacity=".75"')+'/></g>';
   });
@@ -1296,7 +1300,7 @@ function teethHTML(){
    +'<div class="tbox">'+teethSVG(true)+'</div>'
    +'<div class="tleg">'+TT.slice(1).map(function(x){return '<span><i style="background:'+x[1]+'"></i>'+x[0]+'</span>'}).join('')+'</div>'
    +ed
-   +(l.length?'<p class="label" style="margin-top:16px">Bisher da</p><div class="card">'+l.map(function(x){var n=+x.id.split('-')[2];return '<button class="trow tl" data-act="tooth" data-v="'+x.id+'"><i style="background:'+TT[n][1]+'"></i><span><b>'+esc(toothName(x.id))+'</b><small>'+fmtShort(x.date)+' · mit '+ageText(x.date)+'</small></span></button>'}).join('')+'</div>':'');
+   +(l.length?'<p class="label" style="margin-top:16px">Bisher da</p><div class="card">'+l.map(function(x){var n=+x.id.split('-')[2];return '<button class="trow tl" data-act="tooth" data-v="'+esc(x.id)+'"><i style="background:'+TT[n][1]+'"></i><span><b>'+esc(toothName(x.id))+'</b><small>'+fmtShort(x.date)+' · mit '+ageText(x.date)+'</small></span></button>'}).join('')+'</div>':'');
 }
 function teethRefresh(){var sh=$('sheet'),sc=sh.scrollTop;sh.innerHTML=teethHTML();sh.scrollTop=sc}
 function growthHTML(){
@@ -1306,7 +1310,7 @@ function growthHTML(){
   if(ms.length){
     var lt=ms[ms.length-1];
     out+='<div class="card pad"><p style="margin:0"><strong>'+fmtNum(lt.cm)+' cm</strong>'+(lt.kg!=null?' · '+fmtNum(lt.kg,2)+' kg':'')+'<span class="tag"> am '+fmtShort(parseISO(lt.date))+'</span></p>'+growthChips(ms)+chartHTML(ms,growthKey(ms))
-     +'<details class="msr"><summary>Alle '+ms.length+' Messungen</summary>'+ms.slice().reverse().map(function(x){return '<div class="msrow"><span>'+fmtShort(parseISO(x.date))+'<small> · '+ageText(parseISO(x.date))+'</small></span><span>'+[x.cm!=null?fmtNum(x.cm)+' cm':'',x.kg!=null?fmtNum(x.kg,2)+' kg':'',x.head!=null?'KU '+fmtNum(x.head)+' cm':''].filter(Boolean).join(' · ')+'</span><button class="icon-btn" data-act="msr-edit" data-v="'+x.id+'" aria-label="Messung bearbeiten">'+ic('pen',14)+'</button><button class="icon-btn" data-act="msr-del" data-v="'+x.id+'" data-confirm="✕?" aria-label="Messung löschen">'+ic('trash',14)+'</button></div>'}).join('')+'</details></div>';
+     +'<details class="msr"><summary>Alle '+ms.length+' Messungen</summary>'+ms.slice().reverse().map(function(x){return '<div class="msrow"><span>'+fmtShort(parseISO(x.date))+'<small> · '+ageText(parseISO(x.date))+'</small></span><span>'+[x.cm!=null?fmtNum(x.cm)+' cm':'',x.kg!=null?fmtNum(x.kg,2)+' kg':'',x.head!=null?'KU '+fmtNum(x.head)+' cm':''].filter(Boolean).join(' · ')+'</span><button class="icon-btn" data-act="msr-edit" data-v="'+esc(x.id)+'" aria-label="Messung bearbeiten">'+ic('pen',14)+'</button><button class="icon-btn" data-act="msr-del" data-v="'+esc(x.id)+'" data-confirm="✕?" aria-label="Messung löschen">'+ic('trash',14)+'</button></div>'}).join('')+'</details></div>';
   }else out+='<p class="tag">Noch keine Messung. Die Werte aus dem gelben U-Heft lassen sich gut nachtragen.</p>';
   out+='<button class="dash" data-act="msr-open">'+ic('plus',18)+'Messung eintragen</button>';
   return out;
@@ -1332,7 +1336,7 @@ function ritHTML(){
       +'<button class="ghost" style="margin:2px 0 10px" data-act="lt-open" data-v="'+Y+'">'+ic('plus',16)+'Weiteren Brief schreiben</button>'
      :'<button class="ms open" data-act="lt-open" data-v="'+Y+'"><span class="mk">'+ic('mail',18)+'</span><div><h3>Brief an '+esc(first())+'</h3><p class="meta">'+(past?'Noch nicht geschrieben. Lässt sich nachtragen.':'Schon vorher schreiben und zum Geburtstag aufheben.')+' Jeder kann einen eigenen Brief schreiben.</p></div><span class="mini">Schreiben</span></button>')
    +'<button class="ms open'+(na?' done':'')+'" data-act="iv-open" data-v="'+Y+'"><span class="mk">'+ic(na?'check':'chat',18)+'</span><div><h3>Mini-Interview mit '+yrs(Y)+'</h3><p class="meta">'+(na?na+' von '+ivQs(Y,I).length+' Fragen beantwortet':(Y<3?'Fragen an euch: was ihr bei '+esc(first())+' beobachtet':'Jedes Jahr dieselben Fragen, dazu passende fürs Alter'))+'</p></div><span class="mini">'+(na?'Ansehen':'Starten')+'</span></button>'
-   +(gm?'<button class="ms open done" data-act="open" data-id="'+gm.id+'"><span class="mk">'+ic('check',18)+'</span><div><h3>Geburtstagsfoto</h3><p class="meta">'+fmtShort(gm.date)+' · '+esc(gm.title)+'</p></div><span class="mini">Ansehen</span></button>'
+   +(gm?'<button class="ms open done" data-act="open" data-id="'+esc(gm.id)+'"><span class="mk">'+ic('check',18)+'</span><div><h3>Geburtstagsfoto</h3><p class="meta">'+fmtShort(gm.date)+' · '+esc(gm.title)+'</p></div><span class="mini">Ansehen</span></button>'
        :'<button class="ms open" data-act="rit-photo" data-v="geb-'+Y+'"><span class="mk">'+ic('camera',18)+'</span><div><h3>Geburtstagsfoto</h3><p class="meta">Jedes Jahr am selben Ort oder mit demselben Kuscheltier</p></div><span class="mini">Foto</span></button>');
   /* Interview-Vergleich */
   var answered=allQs().filter(function(q){for(var k in r.interviews)if((r.interviews[k].answers||{})[q[0]])return true;return false});
@@ -1548,8 +1552,8 @@ function ideasNow(n){
 function ideaRow(x,withHide){
   var d=ideaDone(x.id),h=ideaHidden(x.id),M=!!x.ms;
   var right='<span></span>';
-  if(M&&!d)right='<div style="display:flex;gap:6px">'+(x.custom?'<button class="icon-btn" data-act="ms-del" data-id="'+x.ms+'" aria-label="Eigenen Meilenstein löschen" data-confirm="Löschen?">'+ic('trash',16)+'</button>':'')+'<button class="icon-btn" data-act="ms-done" data-id="'+x.ms+'" aria-label="Ohne Foto als erreicht markieren" title="Ohne Foto als erreicht markieren">'+ic('check',16)+'</button></div>';
-  else if(withHide&&!d)right='<button class="icon-btn" data-act="idea-hide" data-id="'+x.id+'" aria-label="'+(h?'Wieder anzeigen':'Ausblenden')+'" title="'+(h?'Wieder anzeigen':'Ausblenden')+'">'+ic(h?'redo':'x',16)+'</button>';
+  if(M&&!d)right='<div style="display:flex;gap:6px">'+(x.custom?'<button class="icon-btn" data-act="ms-del" data-id="'+esc(x.ms)+'" aria-label="Eigenen Meilenstein löschen" data-confirm="Löschen?">'+ic('trash',16)+'</button>':'')+'<button class="icon-btn" data-act="ms-done" data-id="'+esc(x.ms)+'" aria-label="Ohne Foto als erreicht markieren" title="Ohne Foto als erreicht markieren">'+ic('check',16)+'</button></div>';
+  else if(withHide&&!d)right='<button class="icon-btn" data-act="idea-hide" data-id="'+esc(x.id)+'" aria-label="'+(h?'Wieder anzeigen':'Ausblenden')+'" title="'+(h?'Wieder anzeigen':'Ausblenden')+'">'+ic(h?'redo':'x',16)+'</button>';
   return '<div class="ms idea'+(M?' mile':'')+(d?' done':'')+(h?' hid':'')+'"><span class="mk">'+ic(d?'check':(M?'star':typeIcon(x.type)),18)+'</span>'
    +'<div class="ms-open" role="button" tabindex="0" data-act="'+(d?'open':'idea')+'" data-id="'+(d?d.id:x.id)+'"><h3>'+esc(x.t)+'</h3><p class="meta">'+(d?(M?'Meilenstein erreicht am ':'Festgehalten am ')+fmtShort(d.date):(h?'Ausgeblendet':(M?'Meilenstein'+(x.custom?' · eigener':''):typeName(x.type))))+'</p></div>'
    +right+'</div>';
@@ -1619,7 +1623,7 @@ function welcomeHTML(){
    +'<label class="fl">Junge oder Mädchen? <span class="opt">(für die Farben)</span></label><div id="w-sex">'+sexChips(S.wSex,'w-sex')+'</div>'
    +'<p class="err" id="w-err" hidden></p><button class="primary" data-act="welcome-go">Los geht’s</button></div>'
    +'<p class="note">Alles, was du einträgst, bleibt nur auf diesem Gerät. Nichts wird ins Internet geschickt. Weitere Kinder und alle Angaben kannst du später im Steckbrief ergänzen.</p>'
-   +'<div class="btns" style="margin-top:14px"><label class="ghost" for="w-sync" style="cursor:pointer">'+ic('down',16)+'Dein Partner nutzt Momentitos schon? Datei einspielen</label><input class="vh" type="file" id="w-sync" accept=".json,application/json"><button class="ghost" data-act="welcome-sample">Erst mit Beispieldaten ansehen</button></div>';
+   +'<div class="btns" style="margin-top:14px"><label class="ghost" for="w-sync" style="cursor:pointer">'+ic('down',16)+'Dein Partner nutzt Momentitos schon? Datei einspielen</label><input class="vh" type="file" id="w-sync" accept=".json,application/json"><button class="ghost" data-act="welcome-sample">Erst mit Beispieldaten ansehen</button></div>'+legalLinksHTML();
 }
 /* ---------- Grundgerüst ---------- */
 function tabsHTML(){
@@ -1648,6 +1652,7 @@ function render(){
 function setTab(t){if(t!=='profile')S.pfEdit=false;S.tab=t;render();window.scrollTo(0,0)}
 function openSheet(html){$('sheet').innerHTML=html;$('sheet').hidden=false;$('scrim').hidden=false;document.body.classList.add('lock');var f=$('sheet').querySelector('[data-focus]');if(f)f.focus()}
 function closeSheet(){
+  if(PWQ){var pq=PWQ;PWQ=null;pq(null)}
   var o=document.querySelectorAll('.tour-hl');for(var q=0;q<o.length;q++)o[q].classList.remove('tour-hl');
   $('scrim').classList.remove('light');$('sheet').classList.remove('tourmode');document.body.classList.remove('touring');
   if(X)exportCancel();
@@ -1662,12 +1667,12 @@ function download(blob,name){var a=document.createElement('a');a.href=URL.create
 
 function detailHTML(m){
   var ms=m.ms?S.ms.filter(function(x){return x.id===m.ms})[0]:null,media='';
-  if(m.url&&m.type==='v')media='<video src="'+m.url+'" controls playsinline preload="metadata"'+(m.img?' poster="'+m.img+'"':'')+'></video>';
+  if(m.url&&m.type==='v')media='<video src="'+esc(m.url)+'" controls playsinline preload="metadata"'+(m.img?' poster="'+esc(m.img)+'"':'')+'></video>';
   else{
     var ps=picsOf(m);
-    if(ps.length>1)media='<div class="galw"><div class="gal" id="gal">'+ps.map(function(p,i){return '<img class="photo" src="'+p.img+'" alt="'+esc(m.title)+', Foto '+(i+1)+'">'}).join('')+'</div><button class="gal-b l" data-act="gal-go" data-v="-1" aria-label="Vorheriges Foto">‹</button><button class="gal-b r" data-act="gal-go" data-v="1" aria-label="Nächstes Foto">›</button></div><p class="gal-n" id="gal-n">1 / '+ps.length+' · zum Blättern wischen</p>';
-    else media=m.img?'<img class="photo" src="'+m.img+'" alt="'+esc(m.title)+'">':cover(m,'lg');
-    if(m.url&&m.type==='s')media+='<audio src="'+m.url+'" controls preload="metadata"></audio>';
+    if(ps.length>1)media='<div class="galw"><div class="gal" id="gal">'+ps.map(function(p,i){return '<img class="photo" src="'+esc(p.img)+'" alt="'+esc(m.title)+', Foto '+(i+1)+'">'}).join('')+'</div><button class="gal-b l" data-act="gal-go" data-v="-1" aria-label="Vorheriges Foto">‹</button><button class="gal-b r" data-act="gal-go" data-v="1" aria-label="Nächstes Foto">›</button></div><p class="gal-n" id="gal-n">1 / '+ps.length+' · zum Blättern wischen</p>';
+    else media=m.img?'<img class="photo" src="'+esc(m.img)+'" alt="'+esc(m.title)+'">':cover(m,'lg');
+    if(m.url&&m.type==='s')media+='<audio src="'+esc(m.url)+'" controls preload="metadata"></audio>';
     else if(m.type!=='f'&&!m.img){var bars='';for(var i=0;i<34;i++)bars+='<i style="height:'+(18+Math.abs(Math.sin(i*.7+m.id)*70+Math.cos(i*1.9)*12))+'%"></i>';
       media+='<div class="wave" aria-hidden="true">'+bars+'</div><p class="meta">'+typeName(m.type)+' · '+mmss(m.dur*1000)+' · Beispiel ohne Datei</p>'}
   }
@@ -1676,10 +1681,10 @@ function detailHTML(m){
    +(m.note?'<p class="nt">'+esc(m.note)+'</p>':'')
    +'<div class="pills"><span class="pill n">'+ic(typeIcon(m.type),14)+typeName(m.type)+'</span>'+(ms?'<span class="pill">'+ic('star',14)+'Meilenstein: '+esc(ms.label)+'</span>':'')+(m.rit?'<span class="pill">'+ic('repeat',14)+esc(ritLabel(m.rit))+'</span>':'')+'</div>'
  +orderHTML(m)
-   +'<div class="btns" style="margin-top:18px"><button class="ghost main" data-act="mem-edit" data-id="'+m.id+'">Bearbeiten</button>'
-   +(m.type==='f'&&m.img?'<button class="ghost" data-act="photo-dl" data-id="'+m.id+'">'+ic('down',16)+'Foto speichern</button>':'')
-   +(m.auto?'<button class="ghost" data-act="ms-undo" data-id="'+m.id+'">Meilenstein zurücknehmen</button>':'')
-   +'<button class="ghost warn" data-act="mem-del" data-id="'+m.id+'" data-confirm="Wirklich löschen?">'+ic('trash',16)+'Moment löschen</button></div></div>';
+   +'<div class="btns" style="margin-top:18px"><button class="ghost main" data-act="mem-edit" data-id="'+esc(m.id)+'">Bearbeiten</button>'
+   +(m.type==='f'&&m.img?'<button class="ghost" data-act="photo-dl" data-id="'+esc(m.id)+'">'+ic('down',16)+'Foto speichern</button>':'')
+   +(m.auto?'<button class="ghost" data-act="ms-undo" data-id="'+esc(m.id)+'">Meilenstein zurücknehmen</button>':'')
+   +'<button class="ghost warn" data-act="mem-del" data-id="'+esc(m.id)+'" data-confirm="Wirklich löschen?">'+ic('trash',16)+'Moment löschen</button></div></div>';
 }
 
 /* ---------- Foto bearbeiten: Zuschneiden, Drehen, gerade Ausrichten, Helligkeit, Look ----------
@@ -1856,7 +1861,7 @@ function capHTML(){
   var acc={f:'image/*',v:'video/*',s:'audio/*'}[t];
   var inner;
   if(t==='f'&&A.photos.length){
-    var th=A.photos.map(function(p,i){return '<div class="pic"><button class="pic-ed" data-act="pic-ed" data-i="'+i+'" aria-label="Foto '+(i+1)+' bearbeiten"><img src="'+p.img+'" alt=""><span class="pic-e">Bearbeiten</span></button>'+(i===0?'<span class="pic-1">Titelbild</span>':'')+'<button class="pic-x" data-act="pic-rm" data-i="'+i+'" aria-label="Foto '+(i+1)+' entfernen">'+ic('x',14)+'</button></div>'}).join('');
+    var th=A.photos.map(function(p,i){return '<div class="pic"><button class="pic-ed" data-act="pic-ed" data-i="'+i+'" aria-label="Foto '+(i+1)+' bearbeiten"><img src="'+esc(p.img)+'" alt=""><span class="pic-e">Bearbeiten</span></button>'+(i===0?'<span class="pic-1">Titelbild</span>':'')+'<button class="pic-x" data-act="pic-rm" data-i="'+i+'" aria-label="Foto '+(i+1)+' entfernen">'+ic('x',14)+'</button></div>'}).join('');
     inner=null;var out0='<div class="pics">'+th+(A.busy?'<div class="pic add"><span>Wird vorbereitet …</span></div>':'<label class="pic add" for="a-file">'+ic('plus',22)+'<span>Weitere Fotos</span></label>')+'</div><input class="vh" type="file" id="a-file" accept="image/*" multiple>';
     if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){var gh0=A.rit?ghostFor(A.rit):null;out0+='<button class="ghost" style="margin-top:8px" data-act="cam-open">'+ic('camera',16)+(gh0?'Kamera mit Vorlage öffnen':'Kamera öffnen')+'</button>'}
     return out0;
@@ -1885,7 +1890,7 @@ async function camOpen(facing){
     var st=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing||'environment',width:{ideal:1920},height:{ideal:1440}},audio:false});
     CAM={st:st,facing:facing||'environment'};
     var gh=S.add.rit?ghostFor(S.add.rit):null;
-    $('cap').innerHTML='<div class="cam"><video id="cam-v" playsinline autoplay muted></video>'+(gh?'<img id="cam-g" src="'+gh+'" alt="" style="opacity:.35">':'')+'</div>'
+    $('cap').innerHTML='<div class="cam"><video id="cam-v" playsinline autoplay muted></video>'+(gh?'<img id="cam-g" src="'+esc(gh)+'" alt="" style="opacity:.35">':'')+'</div>'
      +(gh?'<label class="small" style="display:flex;gap:10px;align-items:center;margin-top:8px">Vorlage<input type="range" id="cam-o" min="0" max="80" value="35" style="flex:1;accent-color:var(--accent)"></label><p class="small" style="margin-top:4px">Richte das Bild so aus, dass es zum letzten Foto passt: gleicher Ort, gleicher Abstand, gleiche Höhe.</p>':'')
      +'<div class="btns"><button class="ghost main" data-act="cam-shot">'+ic('camera',16)+'Foto aufnehmen</button><button class="ghost" data-act="cam-flip">Kamera wechseln</button><button class="ghost" data-act="cam-cancel">Abbrechen</button></div>';
     var v=$('cam-v');v.srcObject=st;v.play().catch(function(){});
@@ -1904,7 +1909,7 @@ function camShot(){
 }
 function addHTML(){
   var A=S.add,E=A.edit?memById(A.edit):null,at=autoTitle();
-  var pend=S.ms.filter(function(m){var o=memOf(m.id);return !o||(E&&o===E)||m.id===A.ms}).map(function(m){return '<option value="'+m.id+'"'+(m.id===A.ms?' selected':'')+'>'+esc(m.label)+'</option>'}).join('');
+  var pend=S.ms.filter(function(m){var o=memOf(m.id);return !o||(E&&o===E)||m.id===A.ms}).map(function(m){return '<option value="'+esc(m.id)+'"'+(m.id===A.ms?' selected':'')+'>'+esc(m.label)+'</option>'}).join('');
   var seg=[['f','Foto'],['v','Video'],['s','Sprache']].map(function(x){return '<button class="segb" data-act="add-type" data-type="'+x[0]+'" aria-pressed="'+(S.add.type===x[0])+'">'+ic(typeIcon(x[0]),22)+x[1]+'</button>'}).join('');
   return '<div class="grab"></div><div class="sh-head"><h2>'+(E?'Moment bearbeiten':'Neuer Moment')+'</h2><button class="icon-btn" data-act="close" aria-label="Schließen">'+ic('x',18)+'</button></div>'
    +(E?'':'<div class="seg" role="group" aria-label="Art des Moments">'+seg+'</div>')+'<div id="cap">'+capHTML()+'</div>'
@@ -2025,6 +2030,64 @@ var HQS=null;
 async function hqsLoad(){if(!HQS){try{HQS=(await dbGet('hqsent'))||{}}catch(e){HQS={}}}return HQS}
 function hqsSave(){if(HQS)dbPut('hqsent',HQS).catch(function(){})}
 function hqForget(id){hqsLoad().then(function(h){delete h[id];hqsSave()})}
+/* ---------- Passwortschutz für Sicherungs- und Abgleich-Dateien (optional) ----------
+   AES-GCM 256 Bit, Schlüssel aus dem Passwort per PBKDF2-SHA256 (600.000 Runden, zufälliges Salz).
+   Das Passwort wird nirgends gespeichert. Ohne Passwort lässt sich eine geschützte Datei nicht öffnen. */
+var PWQ=null,PW_ITER=600000;
+function canCrypt(){return !!(window.crypto&&crypto.subtle&&window.isSecureContext!==false)}
+function askPass(mode,msg){return new Promise(function(res){
+  if(PWQ){var old=PWQ;PWQ=null;old(null)}
+  var set=mode==='set';
+  var h='<div class="grab"></div><div class="sh-head"><h2>'+(set?'Datei mit Passwort schützen?':'Datei ist mit Passwort geschützt')+'</h2><button class="icon-btn" data-act="close" aria-label="Schließen">'+ic('x',18)+'</button></div>'
+   +'<p class="tag" style="margin:0 0 10px">'+(set?'Mit Passwort kann niemand die Datei öffnen, auch wenn sie in einem Chat oder einer Cloud landet. Sag das Passwort am besten persönlich oder am Telefon, nicht im selben Chat. Vergisst du es, lässt sich die Datei nicht mehr öffnen.':'Gib das Passwort ein, mit dem die Datei erstellt wurde.')+'</p>'
+   +(msg?'<p class="small" id="pw-err" style="color:var(--warn,#B3261E);margin:0 0 8px">'+esc(msg)+'</p>':'<p class="small" id="pw-err" style="color:var(--warn,#B3261E);margin:0 0 8px" hidden></p>')
+   +'<label class="fl" for="pw1">Passwort</label><input class="fld" type="password" id="pw1" autocomplete="'+(set?'new-password':'current-password')+'" data-focus>'
+   +(set?'<label class="fl" for="pw2">Passwort wiederholen</label><input class="fld" type="password" id="pw2" autocomplete="new-password">':'')
+   +'<button class="primary" id="pw-ok">'+(set?'Mit Passwort schützen':'Öffnen')+'</button>'
+   +(set?'<button class="ghost" id="pw-none" style="width:100%;margin-top:10px;justify-content:center">Ohne Passwort weiter</button>':'');
+  openSheet(h);PWQ=res;
+  function done(v){if(PWQ!==res)return;PWQ=null;closeSheet();res(v)}
+  function err(t){var e=$('pw-err');if(e){e.textContent=t;e.hidden=false}}
+  function ok(){
+    var a=$('pw1').value;
+    if(set){if(a.length<8){err('Bitte mindestens 8 Zeichen.');return}if(a!==$('pw2').value){err('Die beiden Passwörter sind nicht gleich.');return}if(!canCrypt()){err('Passwortschutz geht nur, wenn die App über https läuft.');return}}
+    else if(!a){err('Bitte gib das Passwort ein.');return}
+    done(a);
+  }
+  $('pw-ok').addEventListener('click',ok);
+  if(set)$('pw-none').addEventListener('click',function(){done('')});
+  [$('pw1'),$('pw2')].forEach(function(i){if(i)i.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();ok()}})});
+})}
+function b64(u8){var s='';for(var i=0;i<u8.length;i++)s+=String.fromCharCode(u8[i]);return btoa(s)}
+function unb64(t){var s=atob(t),u=new Uint8Array(s.length);for(var i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u}
+async function pwKey(pw,salt,iter){var k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:salt,iterations:iter},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function encBlob(blob,pw){
+  var salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+  var ct=await crypto.subtle.encrypt({name:'AES-GCM',iv:iv},await pwKey(pw,salt,PW_ITER),await blob.arrayBuffer());
+  var d=await blobToData(new Blob([ct],{type:'application/octet-stream'}));
+  return new Blob([JSON.stringify({app:'momentitos',enc:1,alg:'AES-GCM',kdf:'PBKDF2-SHA256',iter:PW_ITER,salt:b64(salt),iv:b64(iv),data:d.slice(d.indexOf(',')+1)})],{type:'application/json'});
+}
+async function decObj(o,pw){
+  var iter=Math.min(Math.max(+o.iter||PW_ITER,100000),5000000);
+  if(typeof o.data!=='string'||!/^[A-Za-z0-9+\/=]*$/.test(o.data.slice(0,100)))throw new Error('kaputt');
+  var ct=await (await fetch('data:application/octet-stream;base64,'+o.data)).arrayBuffer();
+  var pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(o.iv)},await pwKey(pw,unb64(o.salt),iter),ct);/* falsches Passwort: Fehler */
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+/* Liest eine eingespielte Datei: entschlüsselt sie bei Bedarf und prüft sie. null = abgebrochen. */
+async function readImport(file){
+  var o=JSON.parse(await file.text());
+  if(o&&o.app==='momentitos'&&o.enc){
+    if(!canCrypt()){toast('Geschützte Dateien lassen sich nur öffnen, wenn die App über https läuft.');return null}
+    var msg='';
+    for(;;){
+      var pw=await askPass('get',msg);if(pw===null)return null;
+      toast('Datei wird entschlüsselt …');
+      try{o=await decObj(o,pw);break}catch(e){msg='Das Passwort stimmt nicht. Bitte versuch es noch einmal.'}
+    }
+  }
+  return cleanImport(o);
+}
 async function buildBackup(forSync){
     var media={},hq={},orig={},sent=forSync?await hqsLoad():{};
     var hm=allMem();for(var h=0;h<hm.length;h++){var xp=picsOf(hm[h]);for(var hp=0;hp<xp.length;hp++){var x=xp[hp];if(x.hq&&sent[x.pid]!==sig(x.img)){var pb=await dbGet('photo:'+x.pid);if(pb){hq[x.pid]=await blobToData(pb);if(forSync)sent[x.pid]=sig(x.img)}}
@@ -2036,14 +2099,16 @@ async function buildBackup(forSync){
     return new Blob([JSON.stringify({app:'momentitos',v:1,created:new Date().toISOString(),state:snapshot(),media:media,hq:hq,orig:orig,music:music})],{type:'application/json'});
 }
 async function backup(){
+  var pw=await askPass('set');if(pw===null)return;
   toast('Sicherung wird erstellt …');
-  try{download(await buildBackup(),'Momentitos_Sicherung_'+iso(new Date())+'.json');toast('Sicherung liegt im Download-Ordner')}
+  try{var bb=await buildBackup();if(pw)bb=await encBlob(bb,pw);download(bb,'Momentitos_Sicherung_'+iso(new Date())+'.json');toast('Sicherung liegt im Download-Ordner')}
   catch(e){toast('Sicherung hat nicht geklappt.')}
 }
 async function shareSync(){
+  var pw=await askPass('set');if(pw===null)return;
   toast('Datei wird erstellt …');
   try{
-    var blob=await buildBackup(true);hqsSave();var name='Momentitos_Abgleich_'+safeName(first())+'_'+iso(new Date())+'.json';
+    var blob=await buildBackup(true);if(pw)blob=await encBlob(blob,pw);hqsSave();var name='Momentitos_Abgleich_'+safeName(first())+'_'+iso(new Date())+'.json';
     var file=new File([blob],name,{type:'application/json'});
     if(navigator.canShare&&navigator.canShare({files:[file]})){
       try{await navigator.share({files:[file],title:'Momentitos abgleichen',text:'Öffne Momentitos und spiele diese Datei unter Steckbrief → Mit Partner abgleichen ein.'});toast('Geteilt');return}
@@ -2053,12 +2118,39 @@ async function shareSync(){
   }catch(e){toast('Das hat nicht geklappt.')}
 }
 function isEmptyLocal(){syncKid();return S.kids.every(function(k){return k.sample||(!k.mem.length&&!(k.profile.name||'').trim())})}
+/* ---------- Sicherheit: eingespielte Dateien (Sicherung, Partner-Abgleich) prüfen ----------
+   Eine Datei kann von außen kommen (Messenger, E-Mail). Bevor ihr Inhalt in die App gelangt:
+   - IDs und Schlüssel dürfen nur Buchstaben, Ziffern und _ . : - enthalten (sonst könnten sie HTML einschleusen),
+   - Fotos, Videos und Töne dürfen nur eingebettete data:-Daten sein, keine Internet-Adressen,
+   - url-Felder (nur zur Laufzeit gültig) werden verworfen, Zahlen müssen echte Zahlen sein. */
+var SAFE_KEY=/^[A-Za-z0-9_.:-]{0,80}$/,ID_KEYS={id:1,kid:1,pid:1,cur:1,ms:1,rit:1,idea:1,mediaId:1},REQ_ID={id:1,kid:1,pid:1};
+function safeData(v,img){return typeof v==='string'&&(img?/^data:image\/[\w.+-]+[;,]/i:/^data:[\w.+-]*\/?[\w.+-]*[;,]/i).test(v)}
+function cleanVal(k,v,d){
+  if(d>12)return undefined;
+  if(ID_KEYS[k]&&(typeof v==='string'||typeof v==='number'))return (typeof v==='number'?isFinite(v):SAFE_KEY.test(v))?v:undefined;
+  if(k==='img')return v==null||v===''?v:(safeData(v,true)?v:'');
+  if(k==='url'||k==='blob')return undefined;
+  if(typeof v==='string')return v.length>200000?v.slice(0,200000):v;
+  if(typeof v==='number')return isFinite(v)?v:undefined;
+  if(typeof v==='boolean'||v===null)return v;
+  if(Array.isArray(v)){var a=[];v.forEach(function(x){var c=cleanVal('',x,d+1);if(c!==undefined)a.push(c)});return a}
+  if(typeof v==='object'){var o={};for(var q in v){if(!Object.prototype.hasOwnProperty.call(v,q)||!SAFE_KEY.test(q)||q==='__proto__'||q==='constructor'||q==='prototype')continue;var c=cleanVal(q,v[q],d+1);if(c===undefined&&REQ_ID[q])return undefined;if(c!==undefined)o[q]=c}return o}
+  return undefined;
+}
+function cleanMedia(m){var o={};if(m&&typeof m==='object')for(var k in m){if(Object.prototype.hasOwnProperty.call(m,k)&&SAFE_KEY.test(k)&&k!=='__proto__'&&safeData(m[k]))o[k]=m[k]}return o}
+function cleanImport(o){
+  if(!o||typeof o!=='object'||(o.app!=='momentitos'&&o.app!=='momenli')/* alte Dateien hießen 'momenli' */||!o.state||typeof o.state!=='object')throw new Error('kein Momentitos');
+  var st=cleanVal('state',o.state,0);if(!st||(st.kids?!Array.isArray(st.kids)||!st.kids.length:!Array.isArray(st.mem)))throw new Error('kein Momentitos');
+  if(['aus','spieluhr','wiegenlied','froehlich','eigene'].indexOf(st.music)<0)st.music='spieluhr';
+  var mu=o.music&&typeof o.music==='object'&&safeData(o.music.data)?{name:String(o.music.name||'').slice(0,200),data:o.music.data}:null;
+  return {app:o.app,v:o.v,state:st,media:cleanMedia(o.media),hq:cleanMedia(o.hq),orig:cleanMedia(o.orig),music:mu};
+}
+async function dataBlob(u){return await (await fetch(u)).blob()}/* nur data:-Adressen, siehe cleanImport */
 function newer(a,b){return (a&&a.upd||0)>(b&&b.upd||0)}
 async function mergeFile(file){
   try{
-    var o=JSON.parse(await file.text());
-    if(!o||(o.app!=='momentitos'&&o.app!=='momenli')||!o.state)/* alte Dateien hießen 'momenli' */throw new Error('kein Momentitos');
-    if(isEmptyLocal()){await restore(file);return}
+    var o=await readImport(file);if(!o)return;
+    if(isEmptyLocal()){await restore(null,o);return}
     syncKid();
     var hs=await hqsLoad(),rs=o.state,rkids=rs.kids||[{kid:'k1',profile:rs.profile,ms:rs.ms,mem:rs.mem,sample:rs.sample}],media=o.media||{},need=[],added=0,changed=0,newKids=0;
     rkids.forEach(function(rk){
@@ -2088,10 +2180,10 @@ async function mergeFile(file){
     });
     var rhq=o.hq||{};
     for(var hk in rhq){var fp=findPic(hk);if(!fp)continue;
-      try{await dbPut('photo:'+hk,await (await fetch(rhq[hk])).blob());if(fp.p)fp.p.hq=true;else fp.m.hq=true;hs[hk]=sig(fp.p?fp.p.img:fp.m.img)}catch(e){}}
-    var ror=o.orig||{};for(var ok in ror){var fo=findPic(ok);if(!fo||!fo.p)continue;try{await dbPut('orig:'+ok,await (await fetch(ror[ok])).blob());fo.p.orig=true;hs['o:'+ok]=1}catch(e){}}
+      try{await dbPut('photo:'+hk,await dataBlob(rhq[hk]));if(fp.p)fp.p.hq=true;else fp.m.hq=true;hs[hk]=sig(fp.p?fp.p.img:fp.m.img)}catch(e){}}
+    var ror=o.orig||{};for(var ok in ror){var fo=findPic(ok);if(!fo||!fo.p)continue;try{await dbPut('orig:'+ok,await dataBlob(ror[ok]));fo.p.orig=true;hs['o:'+ok]=1}catch(e){}}
     hqsSave();
-    for(var n=0;n<need.length;n++){var key=need[n];if(media[key]){var b=await (await fetch(media[key])).blob();await dbPut('media:'+key,b);
+    for(var n=0;n<need.length;n++){var key=need[n];if(media[key]){var b=await dataBlob(media[key]);await dbPut('media:'+key,b);
       allMem().forEach(function(m){if(String(m.id)===String(key)){if(m.url)URL.revokeObjectURL(m.url);m.url=URL.createObjectURL(b);m.media=true}});
       allLetters().forEach(function(L){if(String(L.mediaId)===String(key)){L.url=URL.createObjectURL(b)}})}}
     S.nextId=Math.max(S.nextId,rs.nextId||0);
@@ -2100,15 +2192,19 @@ async function mergeFile(file){
     toast(added||changed||newKids?'Abgeglichen: '+added+' neue und '+changed+' geänderte Momente'+(newKids?', '+newKids+(newKids===1?' neues Kind':' neue Kinder'):''):'Alles war schon auf dem gleichen Stand');
   }catch(e){toast('Diese Datei ist keine gültige Momentitos-Datei.')}
 }
-async function restore(file){
+async function restore(file,pre){
   try{
-    var o=JSON.parse(await file.text());
-    if(!o||(o.app!=='momentitos'&&o.app!=='momenli')||!o.state)/* alte Dateien hießen 'momenli' */throw new Error('kein Momentitos');
+    var o=pre||await readImport(file);if(!o)return;
+    /* Erst alles aus der Datei lesen. Erst wenn das geklappt hat, werden die alten Daten ersetzt.
+       So löscht eine kaputte Datei nichts. */
+    var put=[],hq={};
+    for(var k in o.media)put.push(['media:'+k,await dataBlob(o.media[k])]);
+    for(var hk in o.hq){put.push(['photo:'+hk,await dataBlob(o.hq[hk])]);hq[hk]=1}
+    for(var rk in o.orig){put.push(['orig:'+rk,await dataBlob(o.orig[rk])]);hq['o:'+rk]=1}
+    if(o.music)put.push(['music',{blob:await dataBlob(o.music.data),name:o.music.name}]);
     revokeAll();await dbClear();
-    for(var k in (o.media||{})){var b=await (await fetch(o.media[k])).blob();await dbPut('media:'+k,b)}
-    HQS={};for(var hk in (o.hq||{})){await dbPut('photo:'+hk,await (await fetch(o.hq[hk])).blob());HQS[hk]=1}
-    for(var rk in (o.orig||{})){await dbPut('orig:'+rk,await (await fetch(o.orig[rk])).blob());HQS['o:'+rk]=1}
-    if(o.music&&o.music.data){var mb=await (await fetch(o.music.data)).blob();await dbPut('music',{blob:mb,name:o.music.name})}
+    for(var pi=0;pi<put.length;pi++)await dbPut(put[pi][0],put[pi][1]);
+    HQS=hq;
     applySnap(o.state);allMem().forEach(function(m){if(m.pics)m.pics.forEach(function(p){p.hq=!!HQS[p.pid];p.orig=!!HQS['o:'+p.pid];if(p.hq)HQS[p.pid]=sig(p.img)});else{m.hq=!!HQS[m.id];if(m.hq)HQS[m.id]=sig(m.img)}});hqsSave();await dbPut('state',snapshot());await loadMediaUrls();
     S.tab='home';render();toast('Sicherung eingespielt: '+S.kids.length+(S.kids.length===1?' Kind, ':' Kinder, ')+allMem().length+' Momente');
   }catch(e){toast('Diese Datei ist keine gültige Momentitos-Sicherung.')}
@@ -2122,6 +2218,14 @@ async function resetAll(sample){
   toast(sample?'Beispieldaten geladen':'Alles gelöscht');
 }
 
+/*LEGAL-JS*/
+/* ---------- Rechtliches (Impressum, Datenschutz). Texte stehen in rechtstexte/, eingebaut von rechtstexte/build.py ---------- */
+var LEGAL={impressum:{t:'Impressum',h:"<h3>Angaben gemäß § 5 DDG</h3>\n<p>Marcos Sorga<br>Nockwinkel 8<br>45277 Essen<br>Deutschland</p>\n<h3>Kontakt</h3>\n<p>E-Mail: <a href=\"mailto:hallo@momentitos.de\">hallo@momentitos.de</a></p>\n<p>Fragen zur App: <a href=\"mailto:support@momentitos.de\">support@momentitos.de</a><br>Fragen zum Datenschutz: <a href=\"mailto:datenschutz@momentitos.de\">datenschutz@momentitos.de</a></p>"},datenschutz:{t:'Datenschutzerklärung',h:"<p>Stand: 2. Dezember 2026</p>\n<h3>1. Wer ist verantwortlich?</h3>\n<p>Marcos Sorga, Nockwinkel 8, 45277 Essen, Deutschland<br>E-Mail: <a href=\"mailto:datenschutz@momentitos.de\">datenschutz@momentitos.de</a></p>\n<p>Diese Erklärung gilt für die App Momentitos (Android-App und Web-Version) und für die Website momentitos.de.</p>\n\n<h3>2. Das Wichtigste in Kürze</h3>\n<p>Alles, was du in Momentitos einträgst, bleibt auf deinem Gerät: Fotos, Videos, Sprachnachrichten, Texte, Name und Geburtstag deines Kindes, Größe, Gewicht und Zähne. Wir betreiben keinen Server für diese Inhalte und können sie nicht sehen. Es gibt kein Benutzerkonto, keine Werbung, keine Analyse- oder Tracking-Dienste und keine Cookies. Schriftarten und alle Programmteile sind in der App enthalten, sie lädt nichts von fremden Servern nach.</p>\n\n<h3>3. Speicherung auf deinem Gerät</h3>\n<p>Damit die App funktioniert, legt sie deine Inhalte im Speicher deines Geräts ab: in der Android-App im App-Speicher, in der Web-Version im Speicher deines Browsers (IndexedDB und localStorage, dazu ein Offline-Speicher für die App-Dateien). Das ist für den Dienst, den du ausdrücklich nutzen willst, unbedingt erforderlich (§ 25 Abs. 2 Nr. 2 TDDDG). Eine Einwilligung ist dafür nicht nötig. Die Daten bleiben, bis du sie in der App löschst, die App deinstallierst oder die Website-Daten in deinem Browser löschst.</p>\n\n<h3>4. Berechtigungen der Android-App</h3>\n<ul>\n<li>Kamera und Fotos: um Momente aufzunehmen oder aus deiner Galerie auszuwählen</li>\n<li>Mikrofon: für Sprachnachrichten</li>\n<li>Benachrichtigungen: für Erinnerungen an Monatsfotos, Geburtstage und Messungen. Die Erinnerungen plant die App auf deinem Gerät, es gibt keinen Benachrichtigungs-Server.</li>\n</ul>\n<p>Du kannst jede Berechtigung jederzeit in den Einstellungen deines Handys widerrufen.</p>\n\n<h3>5. Sicherung, Partner-Abgleich und Teilen</h3>\n<p>Wenn du eine Sicherung erstellst, eine Abgleich-Datei für deinen Partner erzeugst oder einen Film oder ein Foto teilst, entsteht eine Datei auf deinem Gerät. Wohin du sie schickst oder speicherst (zum Beispiel Messenger, E-Mail oder Cloud-Speicher), entscheidest du selbst. Für diese Dienste gelten deren eigene Datenschutzbestimmungen. Wir erhalten diese Dateien nicht.</p>\n\n<h3>6. Android-Sicherung über dein Google-Konto</h3>\n<p>Die Android-App lässt die automatische Datensicherung von Android zu. Wenn sie auf deinem Handy eingeschaltet ist, kann Android App-Daten in deinem Google-Konto sichern, damit sie nach einem Gerätewechsel wiederhergestellt werden können. Diese Sicherung steuerst du selbst in den Android-Einstellungen. Anbieter ist Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irland. Wir haben auf diese Sicherung keinen Zugriff.</p>\n\n<h3>7. Kontakt per E-Mail</h3>\n<p>Wenn du uns schreibst, zum Beispiel über „Feedback senden“ oder „Datenschutz-Anfrage“ in der App, verarbeiten wir deine E-Mail-Adresse, deine Nachricht und bei Feedback die automatisch eingefügte App- und System-Version (du kannst diese Angaben vor dem Senden löschen). Wir nutzen die Daten nur, um deine Anfrage zu beantworten. Rechtsgrundlage ist unser berechtigtes Interesse, Anfragen zu beantworten (Art. 6 Abs. 1 lit. f DSGVO), und bei Fragen zu einem Vertrag Art. 6 Abs. 1 lit. b DSGVO. Unser E-Mail-Postfach liegt bei der STRATO GmbH, Otto-Ostrowski-Straße 7, 10249 Berlin. Wir löschen die Nachrichten, sobald die Anfrage erledigt ist und keine gesetzliche Aufbewahrungspflicht besteht.</p>\n\n<h3>8. Website momentitos.de</h3>\n<p>Die Website momentitos.de liegt bei der STRATO GmbH, Otto-Ostrowski-Straße 7, 10249 Berlin. Beim Aufruf speichert der Server technisch notwendige Zugriffsdaten (IP-Adresse, Datum und Uhrzeit, aufgerufene Seite, Browser und Betriebssystem, zuvor besuchte Seite). Das dient dem sicheren und stabilen Betrieb der Website (Art. 6 Abs. 1 lit. f DSGVO). Diese Daten werden nach <mark>[ANZAHL]</mark> Tagen gelöscht. Mit STRATO besteht ein Vertrag zur Auftragsverarbeitung. Die Website setzt keine Cookies und bindet keine fremden Dienste ein.</p>\n\n<h3>9. Web-Testversion bei GitHub Pages</h3>\n<p>Die Web-Testversion unter marquitos1089.github.io/Momentitos wird von GitHub Pages bereitgestellt. Anbieter ist GitHub Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, USA. Beim Aufruf verarbeitet GitHub technisch notwendige Zugriffsdaten wie deine IP-Adresse, um die Seite auszuliefern und vor Angriffen zu schützen (Art. 6 Abs. 1 lit. f DSGVO). Dabei können Daten in die USA übermittelt werden. Grundlage dafür ist der Angemessenheitsbeschluss der EU-Kommission zum EU-US Data Privacy Framework (Art. 45 DSGVO), soweit GitHub danach zertifiziert ist, und ansonsten die EU-Standardvertragsklauseln (Art. 46 DSGVO). Wie lange GitHub diese Daten speichert, steht in der Datenschutzerklärung von GitHub: <a href=\"https://docs.github.com/de/site-policy/privacy-policies/github-general-privacy-statement\" rel=\"noopener\" target=\"_blank\">docs.github.com</a>. Deine Inhalte in der App werden nicht an GitHub gesendet, sie bleiben in deinem Browser.</p>\n\n<h3>10. Google Play</h3>\n<p>Wenn du die Android-App über Google Play herunterlädst, verarbeitet Google als Betreiber von Google Play Daten nach seiner eigenen Datenschutzerklärung. Von Google erhalten wir nur zusammengefasste Statistiken (zum Beispiel Zahl der Installationen) und, falls du das in Android erlaubt hast, Absturzberichte ohne deinen Namen.</p>\n\n<h3>11. Konto (Vorschau)</h3>\n<p>Die Bildschirme unter „Konto (Vorschau)“ zeigen nur, wie Konten später aussehen sollen. Was du dort eingibst, wird weder gespeichert noch gesendet. Sobald es echte Konten gibt, ergänzen wir diese Erklärung vorher.</p>\n\n<h3>12. Deine Rechte</h3>\n<p>Du hast das Recht auf Auskunft (Art. 15 DSGVO), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung der Verarbeitung (Art. 18), Datenübertragbarkeit (Art. 20) und Widerspruch gegen Verarbeitungen auf Grundlage berechtigter Interessen (Art. 21). Schreib dafür einfach an <a href=\"mailto:datenschutz@momentitos.de\">datenschutz@momentitos.de</a>. Du kannst dich außerdem bei einer Datenschutz-Aufsichtsbehörde beschweren, zum Beispiel bei der Behörde deines Bundeslandes. Da deine App-Inhalte nur auf deinem Gerät liegen, kannst du sie selbst jederzeit vollständig löschen, indem du sie in der App entfernst oder die App deinstallierst.</p>\n\n<h3>13. Kinder</h3>\n<p>Momentitos richtet sich an Eltern, nicht an Kinder. Die Angaben über dein Kind trägst du als Elternteil ein. Sie verlassen dein Gerät nur, wenn du sie selbst teilst.</p>\n\n<h3>14. Änderungen</h3>\n<p>Wenn sich die App ändert, zum Beispiel durch Konten oder Bestellungen, passen wir diese Erklärung vorher an. Es gilt die jeweils aktuelle Fassung in der App und auf momentitos.de/datenschutz.html.</p>"}};
+function legalOpen(k){var L=LEGAL[k];if(!L)return;var h='<div class="grab"></div><div class="sh-head"><h2>'+L.t+'</h2><button class="icon-btn" data-act="close" aria-label="Schließen">'+ic('x',18)+'</button></div><div class="legal">'+L.h+'</div>';if($('sheet').hidden)openSheet(h);else{$('sheet').innerHTML=h;$('sheet').scrollTop=0}}
+function legalSectionHTML(){return '<h2 class="h2">Rechtliches</h2><div class="card pad"><div class="btns"><button class="ghost" data-legal="impressum">Impressum</button><button class="ghost" data-legal="datenschutz">Datenschutzerklärung</button></div></div>'}
+function legalLinksHTML(){return '<p class="note legal-links"><button class="linkbtn" data-legal="impressum">Impressum</button> · <button class="linkbtn" data-legal="datenschutz">Datenschutz</button></p>'}
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-legal]');if(!b)return;e.preventDefault();legalOpen(b.getAttribute('data-legal'))});
+/*LEGAL-JS-END*/
 /* ---------- Ereignisse ---------- */
 document.addEventListener('click',function(e){
   var b=e.target.closest('[data-act]');
@@ -2198,7 +2302,7 @@ document.addEventListener('click',function(e){
     S.mem=S.mem.filter(function(x){return x!==dm});dbDel('media:'+dm.id).catch(function(){});delPics(dm);markDel('mem:'+dm.id);
     save();closeSheet();render();toast('Moment gelöscht');
   }
-  else if(a==='ms-done'){var ms=msById(id);if(ms)openSheet('<div class="grab"></div><div class="sh-head"><h2>'+esc(ms.label)+'</h2><button class="icon-btn" data-act="close" aria-label="Schließen">'+ic('x',18)+'</button></div><p class="tag" style="margin:0 0 6px">Wann war das?</p><input class="fld" type="date" id="md-date" value="'+iso(TODAY)+'" max="'+iso(TODAY)+'"><button class="primary" data-act="ms-done-save" data-id="'+ms.id+'">Als erreicht speichern</button><button class="ghost" style="width:100%;margin-top:10px;justify-content:center" data-act="ms-moment" data-id="'+ms.id+'">'+ic('camera',16)+'Lieber mit Foto festhalten</button>')}
+  else if(a==='ms-done'){var ms=msById(id);if(ms)openSheet('<div class="grab"></div><div class="sh-head"><h2>'+esc(ms.label)+'</h2><button class="icon-btn" data-act="close" aria-label="Schließen">'+ic('x',18)+'</button></div><p class="tag" style="margin:0 0 6px">Wann war das?</p><input class="fld" type="date" id="md-date" value="'+iso(TODAY)+'" max="'+iso(TODAY)+'"><button class="primary" data-act="ms-done-save" data-id="'+esc(ms.id)+'">Als erreicht speichern</button><button class="ghost" style="width:100%;margin-top:10px;justify-content:center" data-act="ms-moment" data-id="'+esc(ms.id)+'">'+ic('camera',16)+'Lieber mit Foto festhalten</button>')}
   else if(a==='ms-done-save'){var ms2=msById(id),dd=parseISO($('md-date').value)||TODAY;if(dd>TODAY)dd=TODAY;if(ms2){S.mem.push({id:newId(),upd:Date.now(),date:dd,type:'f',title:ms2.label,note:'',ms:id,img:null,dur:10,auto:true,media:false});save();closeSheet();render();toast('Meilenstein erreicht')}}
   else if(a==='ideas-toggle'){S.ideasOpen=!(S.ideasOpen!=null?S.ideasOpen:!S.mem.length);render()}
   else if(a==='ms-undo'){S.mem=S.mem.filter(function(x){return !(x.id===+id&&x.auto)});save();closeSheet();render()}
