@@ -361,7 +361,7 @@ details.more .fld{background:#fff}
 .ms.mile.done .mk{background:var(--ok);color:#fff}
 .card.danger{box-shadow:none;border:1px dashed #E3B5AE;background:#FFFBFA}
 .app{padding-bottom:calc(180px + env(safe-area-inset-bottom,0px))}
-.stage .bigplay{justify-content:flex-start;padding-top:9%}
+.stage .bigplay{justify-content:center;padding-top:0}
 .stage .bigplay b{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .fl .req{color:#C0392B;font-weight:700}
 #a-err{margin:6px 0 0}
@@ -1220,7 +1220,7 @@ function setLS(ctx,px){if('letterSpacing' in ctx)ctx.letterSpacing=px+'px'}
 function textBlock(ctx,W,H,items,alpha,y0){
   var pad=W*.08,maxW=W-2*pad,h=0;
   items.forEach(function(it){ctx.font=it.font;setLS(ctx,it.ls||0);it.lines=wrap(ctx,it.upper?String(it.text).toUpperCase():it.text,maxW);h+=it.gap+it.lines.length*it.lh});
-  var y=y0!=null?y0:(H-h)/2;
+  var y=y0==='low'?Math.min(Math.max((H-h)/2,H*.61),H-h-W*.08):(y0!=null?y0:(H-h)/2);/* low: Titel unter dem Play-Knopf */
   ctx.globalAlpha=alpha;ctx.textBaseline='alphabetic';ctx.textAlign='left';
   items.forEach(function(it){y+=it.gap;ctx.font=it.font;setLS(ctx,it.ls||0);ctx.fillStyle=it.color;
     it.lines.forEach(function(l){y+=it.lh;ctx.fillText(l,pad,y-it.lh*.2)})});
@@ -1380,7 +1380,7 @@ function drawScene(ctx,W,H,s,local,live){
   }
   else if(k==='dh')drawDH(ctx,W,H,s,local);
   else if(k==='grow')drawGrow(ctx,W,H,s,local,ta);
-  if(it)textBlock(ctx,W,H,it,ta);
+  if(it)textBlock(ctx,W,H,it,ta,k==='title'||k==='tltitle'?'low':null);
   ctx.globalAlpha=1;
 }
 var FBUF=null;
@@ -1404,7 +1404,8 @@ function filmDraw(){
   var r=cv.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2),W=Math.round(r.width*dpr),H=Math.round(r.height*dpr);
   if(!W||!H)return;
   if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
-  drawFrame(cv.getContext('2d'),W,H,F.t,false,F.playing);
+  var tt=!F.playing&&F.t<1?Math.min(900,F.sc[0].d-1):F.t;/* vor dem Start den Titel schon zeigen */
+  drawFrame(cv.getContext("2d"),W,H,tt,false,F.playing);
 }
 
 /* ---------- Film-Reiter ---------- */
