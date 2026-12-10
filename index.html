@@ -144,6 +144,18 @@ textarea.fld{resize:vertical;min-height:84px}
 .story p{margin:4px 0 0;font-size:.9rem}
 
 .stage{--cv-s:34%;--cv-l:23%;--cv-l2:30%;--cv-ink:#F1EEFF;position:relative;aspect-ratio:4/5;border-radius:26px;overflow:hidden;background:#12142A;color:#F4F2FF;margin-top:20px}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.fpics{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.fpics button{aspect-ratio:1;border-radius:12px;overflow:hidden;border:3px solid transparent;padding:0;background:var(--line);cursor:pointer;font:600 .75rem var(--font-body);color:var(--muted)}
+.fpics button[aria-pressed="true"]{border-color:var(--accent)}
+.fpics img{width:100%;height:100%;object-fit:cover;display:block}
+.fsel{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
+.fsel.off .fth,.fsel.off .ft{opacity:.45}
+.fth{width:52px;height:52px;flex:none}.fth .cover.sm{width:52px;height:52px;border-radius:14px;padding:6px;--cn:1.1rem}.fth .cb,.fth .cs2,.fth .cnt{display:none}
+.ft{flex:1;min-width:0}.ft h3{font-size:.95rem;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ft .meta{margin:2px 0 0}
+.tg{width:40px;height:40px;flex:none;border-radius:50%;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;color:var(--muted);cursor:pointer}
+.tg[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);border-color:transparent}
+.tg.fav[aria-pressed="true"] svg{fill:currentColor}
 .stage .sc{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:28px;animation:fade .45s ease both}
 @keyframes fade{from{opacity:0}to{opacity:1}}
 @keyframes kb{from{transform:scale(1)}to{transform:scale(1.09)}}
@@ -639,7 +651,7 @@ function snapshot(){
     kids:S.kids.map(function(k){return {kid:k.kid,profile:k.profile,ms:k.ms,sample:!!k.sample,
       rit:JSON.parse(JSON.stringify(k.rit||emptyRit(),function(key,v){return key==='url'?undefined:v})),
       del:k.del||{},
-      mem:k.mem.map(function(m){return {idea:m.idea||'',upd:m.upd||0,id:m.id,date:iso(m.date),type:m.type,title:m.title,note:m.note,ms:m.ms,ord:m.ord!=null?m.ord:undefined,story:m.story||undefined,img:m.img,hq:!!m.hq,pics:m.pics&&m.pics.length?m.pics.map(function(p,i){return {pid:p.pid,hq:!!p.hq,orig:!!p.orig,ed:p.ed||undefined,img:i?p.img:''}}):undefined,dur:m.dur,auto:m.auto,media:!!m.media,mime:m.mime||'',fname:m.fname||'',rit:m.rit||''}})}})};
+      mem:k.mem.map(function(m){return {idea:m.idea||'',upd:m.upd||0,id:m.id,date:iso(m.date),type:m.type,title:m.title,note:m.note,ms:m.ms,ord:m.ord!=null?m.ord:undefined,story:m.story||undefined,img:m.img,hq:!!m.hq,pics:m.pics&&m.pics.length?m.pics.map(function(p,i){return {pid:p.pid,hq:!!p.hq,orig:!!p.orig,ed:p.ed||undefined,img:i?p.img:''}}):undefined,dur:m.dur,auto:m.auto,media:!!m.media,mime:m.mime||'',fname:m.fname||'',rit:m.rit||'',fav:m.fav||undefined,nofilm:m.nofilm||undefined}})}})};
 }
 function applySnap(o){
   S.nextId=o.nextId||100;S.music=o.music||'spieluhr';S.musicName=o.musicName||'';
@@ -817,49 +829,68 @@ function showUsage(){
   navigator.storage.estimate().then(function(e){var u=$('usage');if(u&&e&&e.usage!=null)u.textContent='Belegter Speicher: '+(e.usage/1048576).toLocaleString('de-DE',{maximumFractionDigits:1})+' MB'}).catch(function(){});
 }
 
-/* ---------- Musik ---------- */
-var NOTE={C4:261.63,D4:293.66,E4:329.63,F4:349.23,G4:392,A4:440,B4:493.88,C5:523.25,D5:587.33,E5:659.25,F5:698.46,Fs5:739.99,G5:783.99,A5:880,B5:987.77,C6:1046.5};
+/* ---------- Musik ----------
+   Kleine Melodien, im Browser erzeugt (keine Dateien, keine Lizenzfragen). Jede Melodie hat eine leise Basslinie.
+   Die Töne werden mit kurzem Vorlauf über die Audio-Uhr geplant, damit Melodie und Bass im Takt bleiben.
+   Musik läuft über MUS (eigene Lautstärke), alles andere über BUS. So kann die Musik leiser werden,
+   solange im Film ein Video oder eine Sprachnachricht zu hören ist. */
+var NOTE=(function(){var n=['C','Cs','D','Ds','E','F','Fs','G','Gs','A','As','B'],o={};
+  for(var oc=1;oc<=7;oc++)n.forEach(function(x,i){o[x+oc]=440*Math.pow(2,((oc+1)*12+i-69)/12)});
+  for(var q=1;q<=7;q++){o['Bb'+q]=o['As'+q];o['Eb'+q]=o['Ds'+q]}
+  return o})();
 function seq(s){return s.split(' ').map(function(x){var p=x.split(':');return [NOTE[p[0]]||0,+(p[1]||1)]})}
 var TUNES={
-  spieluhr:{name:'Spieluhr',w:'sine',beat:480,decay:1.3,vol:.09,notes:seq('C5 E5 G5 E5 A5 G5 E5 D5 C5 E5 G5 C6 A5 G5 E5 C5')},
-  wiegenlied:{name:'Wiegenlied (Brahms)',w:'triangle',beat:420,decay:1.6,vol:.11,notes:seq('E4:.5 E4:.5 G4:2 E4:.5 E4:.5 G4:2 E4:.5 G4:.5 C5:1 B4:1.5 A4:.5 A4:1 G4:1 D4:.5 E4:.5 F4:1 D4:1 D4:.5 E4:.5 F4:2 D4:.5 F4:.5 B4:.5 A4:.5 G4:1 B4:1 C5:3')},
-  froehlich:{name:'Fröhlich',w:'triangle',beat:240,decay:.55,vol:.07,notes:seq('G4 B4 D5 B4 C5 E5 G5 E5 D5 Fs5 A5 Fs5 G5 D5 B4 D5')}
+  spieluhr:{name:'Spieluhr',w:'sine',beat:480,decay:1.3,vol:.09,notes:seq('C5 E5 G5 E5 A5 G5 E5 D5 C5 E5 G5 C6 A5 G5 E5 C5'),bass:seq('C3:4 F2:4 C3:4 G2:2 C3:2')},
+  wiegenlied:{name:'Wiegenlied (Brahms)',w:'triangle',beat:420,decay:1.6,vol:.11,notes:seq('E4:.5 E4:.5 G4:2 E4:.5 E4:.5 G4:2 E4:.5 G4:.5 C5:1 B4:1.5 A4:.5 A4:1 G4:1 D4:.5 E4:.5 F4:1 D4:1 D4:.5 E4:.5 F4:2 D4:.5 F4:.5 B4:.5 A4:.5 G4:1 B4:1 C5:3'),bass:seq('C3:3 C3:3 C3:3 G2:3 G2:3 G2:3 G2:3 C3:4')},
+  froehlich:{name:'Fröhlich',w:'triangle',beat:240,decay:.55,vol:.07,notes:seq('G4 B4 D5 B4 C5 E5 G5 E5 D5 Fs5 A5 Fs5 G5 D5 B4 D5'),bass:seq('G2:4 C3:4 D3:4 G2:4')},
+  klavier:{name:'Sanftes Klavier',w:'triangle',beat:500,decay:2,vol:.1,notes:seq('A4 C5 F5:2 E5 D5 C5:2 Bb4 D5 G5:2 F5 E5 F5:2 A4 C5 F5:2 G5 A5 G5:2 F5 E5 D5 C5 F5:4'),bass:seq('F2:8 Bb2:8 F2:8 C3:4 F2:4')},
+  sonnig:{name:'Sonnig',w:'triangle',beat:260,decay:.5,vol:.075,notes:seq('E5 G5 C6 G5 E5 G5 C6:2 D5 F5 A5 F5 D5 F5 A5:2 C5 E5 G5 E5 F5 A5 C6:2 B4 D5 G5 D5 G5:4'),bass:seq('C3:8 D3:8 C3:4 F2:4 G2:8')},
+  traeumen:{name:'Träumen',w:'sine',beat:640,decay:2.6,vol:.085,notes:seq('D5:2 E5 G5 A5:3 G5 E5:2 D5 B4 D5:4 E5:2 G5 A5 B5:3 A5 G5:2 E5 D5 E5:4'),bass:seq('G2:8 E2:8 C3:8 D3:8')},
+  feier:{name:'Feier',w:'triangle',beat:230,decay:.45,vol:.08,notes:seq('D5 Fs5 A5 D6:2 A5 Fs5:2 G5 B5 D6 B5 A5:4 D5 Fs5 A5 D6:2 E6 Fs6:2 E6 D6 Cs6 E6 D6:4'),bass:seq('D3:8 G2:8 D3:8 A2:4 D3:4')}
 };
-var AC=null,BUS=null,mTimer=null,mIdx=0,custom={el:null,src:null,url:null};
+var AC=null,BUS=null,MUS=null,mTimer=null,MQ={mi:0,bi:0,nm:0,nb:0},duckOn=false,custom={el:null,src:null,url:null};
 function ensureAC(){
   try{
-    if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();BUS=AC.createGain();BUS.connect(AC.destination)}
+    if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();BUS=AC.createGain();BUS.connect(AC.destination);MUS=AC.createGain();MUS.connect(BUS)}
     if(AC.state==='suspended')AC.resume();
   }catch(e){AC=null}
   return !!AC;
 }
-function tone(f,T){
+function tone(f,T,at,bass){
   if(!AC||!f)return;
-  try{var t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();
-    o.type=T.w;o.frequency.value=f;
-    g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(T.vol,t+0.012);g.gain.exponentialRampToValueAtTime(0.0001,t+T.decay);
-    o.connect(g);g.connect(BUS);o.start(t);o.stop(t+T.decay+.1);
+  try{var o=AC.createOscillator(),g=AC.createGain(),v=bass?T.vol*.55:T.vol,dc=bass?Math.max(T.decay*1.6,1.2):T.decay;
+    o.type=bass?'sine':T.w;o.frequency.value=f;
+    g.gain.setValueAtTime(0.0001,at);g.gain.exponentialRampToValueAtTime(v,at+(bass?.04:.012));g.gain.exponentialRampToValueAtTime(0.0001,at+dc);
+    o.connect(g);g.connect(MUS);o.start(at);o.stop(at+dc+.1);
   }catch(e){}
 }
-function musicStep(){
-  var T=TUNES[S.music];if(!T){mTimer=null;return}
-  var n=T.notes[mIdx%T.notes.length];mIdx++;tone(n[0],T);
-  mTimer=setTimeout(musicStep,n[1]*T.beat);
+function musicSched(){
+  var T=TUNES[S.music];if(!T||!AC){mTimer=null;return}
+  var until=AC.currentTime+.35;
+  while(MQ.nm<until){var n=T.notes[MQ.mi%T.notes.length];MQ.mi++;tone(n[0],T,MQ.nm,false);MQ.nm+=n[1]*T.beat/1000}
+  if(T.bass)while(MQ.nb<until){var b=T.bass[MQ.bi%T.bass.length];MQ.bi++;tone(b[0],T,MQ.nb,true);MQ.nb+=b[1]*T.beat/1000}
+  mTimer=setTimeout(musicSched,90);
 }
 function musicStart(fromStart){
   musicStop();
   if(S.music==='aus'||!ensureAC())return;
-  if(fromStart)mIdx=0;
+  if(fromStart){MQ.mi=0;MQ.bi=0}
   if(S.music==='eigene'){
     if(!custom.el)return;
-    if(!custom.src){try{custom.src=AC.createMediaElementSource(custom.el);custom.src.connect(BUS)}catch(e){}}
+    if(!custom.src){try{custom.src=AC.createMediaElementSource(custom.el);custom.src.connect(MUS)}catch(e){}}
     if(fromStart)custom.el.currentTime=0;
     custom.el.play().catch(function(){});
     return;
   }
-  musicStep();
+  MQ.nm=MQ.nb=AC.currentTime+.05;
+  musicSched();
 }
-function musicStop(){if(mTimer){clearTimeout(mTimer);mTimer=null}if(custom.el)custom.el.pause()}
+function musicStop(){if(mTimer){clearTimeout(mTimer);mTimer=null}if(custom.el)custom.el.pause();duck(false)}
+/* Musik leiser, solange im Film jemand spricht oder ein Video Ton hat */
+function duck(on){
+  if(!MUS||on===duckOn)return;duckOn=on;
+  try{var t=AC.currentTime;MUS.gain.cancelScheduledValues(t);MUS.gain.setValueAtTime(MUS.gain.value,t);MUS.gain.linearRampToValueAtTime(on?.12:1,t+(on?.35:.8))}catch(e){}
+}
 function setCustomMusic(blob,name,quiet){
   if(custom.el){custom.el.pause();if(custom.src)try{custom.src.disconnect()}catch(e){}}
   if(custom.url)URL.revokeObjectURL(custom.url);
@@ -868,122 +899,583 @@ function setCustomMusic(blob,name,quiet){
   if(!quiet){S.music='eigene';save();dbPut('music',{blob:blob,name:S.musicName}).catch(function(){})}
 }
 
-/* ---------- Film ---------- */
+/* ---------- Film ----------
+   Der Film wird auf eine Leinwand (canvas) gezeichnet. Dieselbe Zeichnung dient zum Ansehen und für „Als Video speichern“,
+   deshalb sieht die Videodatei genauso aus wie der Film in der App.
+   Szenenarten: title, wid (Widmung oder Gruß), txt, chapter, mem (Foto), col (Collage), vid (Videoausschnitt),
+   aud (Sprachnachricht), letter, iv, montage, dh (Damals und heute), grow (Messlatte), tl/tltitle/tlend (Zeitraffer).
+   Videos und Sprachaufnahmen laufen über zwei kleine Abspieler-Paare (MP). Ihr Ton geht durch die Audio-Kette,
+   damit die Musik leiser wird, solange jemand spricht, und damit der Ton beim Speichern mit aufgenommen wird.
+   Filmeinstellungen je Kind liegen in profile.film (title, wid, gruss, pic, fmt, lens{modus:länge}),
+   Lieblingsmomente in m.fav, „nicht im Film“ in m.nofilm. Beides wandert mit Sicherung und Abgleich. */
 var F=null;
-function tlPhotos(){return S.mem.filter(function(m){return monthNo(m.rit)>=0}).sort(function(a,b){return monthNo(a.rit)-monthNo(b.rit)})}
-function buildTL(){
-  var ph=tlPhotos(),sc=[{k:'tltitle',d:2600,n:ph.length}];
-  ph.forEach(function(m){sc.push({k:'tl',d:650,m:m,n:monthNo(m.rit)})});
-  sc.push({k:'tlend',d:3200});
-  var t=0;sc.forEach(function(x){x.t0=t;t+=x.d});return {sc:sc,total:t,mode:'tl'};
+var FMODES=[['leben','Lebensfilm'],['hl','Highlights'],['jahr','Jahresfilm'],['gb','Geburtstag'],['gruss','Familiengruß'],['monat','Monat'],['thema','Themen'],['tl','Zeitraffer']];
+var FLENS=[['alle','Alles'],['1','ca. 1 Min.'],['3','ca. 3 Min.'],['5','ca. 5 Min.']];
+var FFMTS=[['45','Hochkant 4:5',720,900],['916','Story 9:16',720,1280],['11','Quadrat 1:1',720,720]];
+var THEMES=[
+ ['erste','Erste Male',function(m,t){return m.ms||/\berste[nrsm]?\b|zum ersten mal|erstmals/.test(t)}],
+ ['ms','Meilensteine',function(m){return !!m.ms}],
+ ['fav','Lieblingsmomente',function(m){return !!m.fav}],
+ ['stimmen','Videos und Stimmen',function(m){return m.type==='v'||m.type==='s'}],
+ ['familie','Familie',function(m,t){return /\b(oma|opa|omi|opi|mama|papa|bruder|schwester|geschwister|tante|onkel|cousin|cousine|familie|gro(ß|ss)eltern|uroma|uropa)/.test(t)}],
+ ['unterwegs','Unterwegs und Urlaub',function(m,t){return /urlaub|reise|ausflug|strand|meer|\bsee\b|zoo|tierpark|wald|berg|wander|camping|flug|zug|hotel|ferien|spielplatz|park\b/.test(t)}],
+ ['feste','Feste und Feiern',function(m,t){return /geburtstag|weihnacht|ostern|silvester|karneval|fasching|taufe|hochzeit|\bfest|feier|party|nikolaus|halloween|martin|laterne|advent/.test(t)||/^geb-/.test(m.rit||'')}]
+];
+function FS(){var p=S.profile||{};return p.film||{}}
+function setFS(o){var p=S.profile;if(!p)return;var f={},k;for(k in (p.film||{}))f[k]=p.film[k];for(k in o)f[k]=o[k];p.film=f;p.upd=Date.now();save()}
+function fmtOf(){var v=FS().fmt||'45';for(var i=0;i<FFMTS.length;i++)if(FFMTS[i][0]===v)return FFMTS[i];return FFMTS[0]}
+function lenFor(mode){var l=(FS().lens||{})[mode];return l||(mode==='gruss'||mode==='gb'?'3':'alle')}
+function inFilm(m){return !m.nofilm}
+function filmMem(){return S.mem.filter(inFilm)}
+function srtFilm(a,b){return a.date-b.date||(a.kind?1:0)-(b.kind?1:0)||(a.kind?a.id-b.id:okey(a)-okey(b))}
+function tlPhotos(){return S.mem.filter(function(m){return monthNo(m.rit)>=0&&inFilm(m)}).sort(function(a,b){return monthNo(a.rit)-monthNo(b.rit)})}
+
+/* Auswahl: Lieblingsmomente zuerst, dann über die Zeit verteilt die stärksten Momente */
+function mScore(m){var s=0;if(m.fav)s+=100;if(m.ms)s+=40;if(m.url&&m.type==='v')s+=22;if(m.url&&m.type==='s')s+=18;s+=Math.min(picsOf(m).length,4)*3;if(m.note)s+=4;if(m.img)s+=6;if(monthNo(m.rit)>=0)s-=12;return s}
+function pickTop(list,n){
+  if(list.length<=n)return list.slice();
+  var bySc=function(x,y){return mScore(y)-mScore(x)||y.date-x.date};
+  var fav=list.filter(function(m){return m.fav});
+  if(fav.length>=n)return fav.sort(bySc).slice(0,n);
+  var chosen=fav.slice(),rest=list.filter(function(m){return !m.fav}).sort(function(a,b){return a.date-b.date});
+  var need=n-chosen.length,bk=Math.max(1,Math.round(need*.6)),t0=+rest[0].date,span=Math.max(1,+rest[rest.length-1].date-t0),best={};
+  rest.forEach(function(m){var b=Math.min(bk-1,Math.floor((m.date-t0)/span*bk));if(!best[b]||mScore(m)>mScore(best[b]))best[b]=m});
+  for(var b in best)chosen.push(best[b]);
+  rest.filter(function(m){return chosen.indexOf(m)<0}).sort(bySc).slice(0,n-chosen.length).forEach(function(m){chosen.push(m)});
+  return chosen;
 }
-/* Jahresfilm: Lebensjahr n geht von Geburt bzw. dem (n-1). Geburtstag (exklusiv) bis einschließlich n. Geburtstag */
-function yearRange(n){return [n===1?BIRTH:bday(n-1),bday(n)]}
-function inYear(d,n){var r=yearRange(n);return (n===1?d>=r[0]:d>r[0])&&d<=r[1]}
-function yearName(n){return n===1?'Das erste Lebensjahr':(n===2?'Das zweite Lebensjahr':(n===3?'Das dritte Lebensjahr':'Das '+n+'. Lebensjahr'))}
-function yearsList(){var cur=ageYears(TODAY)+1,a=[];for(var n=1;n<=cur&&n<=18;n++){var c=S.mem.filter(function(m){return inYear(m.date,n)}).length;a.push({n:n,c:c,run:n===cur})}return a}
-function seasonYear(d){var y=d.getFullYear(),m=d.getMonth();if(m===11)return y+'/'+String(y+1).slice(2);if(m<2)return (y-1)+'/'+String(y).slice(2);return String(y)}
-function season(d){var m=d.getMonth();return m<2||m===11?'Winter':(m<5?'Frühling':(m<8?'Sommer':'Herbst'))}
-function buildYear(n){
-  var rg=yearRange(n),list=S.mem.filter(function(m){return inYear(m.date,n)}).concat(ritFilmItems().filter(function(x){return x.y===n})).sort(function(a,b){return a.date-b.date||(a.kind?1:0)-(b.kind?1:0)||(a.kind?a.id-b.id:okey(a)-okey(b))});
-  var nm=list.filter(function(m){return !m.kind}).length,run=TODAY<rg[1];
-  var sc=[{k:'txt',d:3400,eb:'Jahresfilm',h2:first(),lead:yearName(n),sub:fmtDate(rg[0])+' bis '+fmtDate(run?TODAY:rg[1])}];
+function lenOpt(len){
+  return ({'1':{vcap:3.5,acap:5,lcap:0,n:20,tgt:60000,short:true},'3':{vcap:5,acap:8,lcap:20,n:55,tgt:180000},'5':{vcap:6,acap:10,lcap:30,n:95,tgt:300000}})[len]||{vcap:8,acap:15,lcap:60,n:1e9,tgt:0};
+}
+/* baut den Film, und wenn eine Länge gewählt ist, so lange mit weniger Momenten, bis er ungefähr passt */
+function fitLen(o,make){
+  var f=make(o);if(!o.tgt)return f;
+  for(var k=0;k<4&&f.total>o.tgt*1.12&&o.n>4;k++){o.n=Math.max(4,Math.floor(o.n*o.tgt/f.total*.97));f=make(o)}
+  return f;
+}
+
+/* ---------- Szenen ---------- */
+function addItem(sc,m,o){
+  if(m.kind==='letter'){var td=3200+Math.min((m.L.text||'').length,260)*16,au=m.L.url&&o.lcap?Math.min(m.L.dur||20,o.lcap)*1000+1400:0;
+    sc.push({k:'letter',d:Math.max(td,au),y:m.y,L:m.L,src:au?m.L.url:null,snd:!!au,kind:'a',off:0});return}
+  if(m.kind==='iv'){sc.push({k:'iv',d:6500,y:m.y,pairs:ivPairs(m.I,4,m.y)});return}
+  if(m.type==='v'&&m.url){var c=Math.max(1.5,Math.min(m.dur||o.vcap,o.vcap));sc.push({k:'vid',m:m,d:Math.round(c*1000),src:m.url,snd:true,kind:'v',off:0});return}
+  if(m.type==='s'&&m.url){var a=Math.max(1.5,Math.min(m.dur||o.acap,o.acap));sc.push({k:'aud',m:m,d:Math.round(a*1000)+900,src:m.url,snd:true,kind:'a',off:0});return}
+  var ps=picsOf(m);
+  if(ps.length>1)sc.push({k:'col',m:m,pics:ps.slice(0,4),d:(o.short?1700:2300)+Math.min(ps.length,4)*350});
+  else sc.push({k:'mem',m:m,d:o.short?1600:(m.ms||m.fav?2400:1800)});
+}
+function titlePic(fb){
+  var pid=FS().pic;
+  if(pid){var fp=findPic(pid);if(fp)return {key:'p'+pid,src:fp.p?fp.p.img:fp.m.img}}
+  if(fb&&fb.img)return {key:'c'+fb.id,src:fb.img};
+  var fav=filmMem().filter(function(m){return m.fav&&m.img}).sort(function(a,b){return b.date-a.date})[0];
+  return fav?{key:'c'+fav.id,src:fav.img}:null;
+}
+function headScenes(eb,lead,sub,fb){
+  var fs=FS(),sc=[{k:'title',d:3600,eb:eb,h2:fs.title||first(),lead:lead,sub:sub,pic:titlePic(fb)}];
+  if(fs.wid)sc.push({k:'wid',d:2800+Math.min(fs.wid.length,180)*22,eb:'Gewidmet',text:fs.wid});
+  return sc;
+}
+function gruesse(sc,def){var g=FS().gruss||def;if(g)sc.push({k:'wid',d:2800+Math.min(g.length,180)*22,eb:'',text:g})}
+function withImg(list){return list.filter(function(m){return m.img&&!m.kind})}
+/* Damals und heute: frühestes und neuestes Foto, mindestens drei Monate auseinander */
+function dhScene(list,early){
+  var ph=withImg(list).sort(function(a,b){return a.date-b.date});
+  var a=early||ph[0],b=ph[ph.length-1];
+  if(!a||!b||a===b||(b.date-a.date)<90*DAY)return null;
+  return {k:'dh',d:4600,ma:a,mb:b};
+}
+function birthPic(){var m0=ritMem('monat-0');if(m0&&m0.img&&inFilm(m0))return m0;return withImg(filmMem()).sort(function(a,b){return a.date-b.date})[0]||null}
+/* Messlatte: erste und letzte Größe im Zeitraum */
+function growScene(from,to){
+  var ms=R().measures.filter(function(x){if(x.cm==null)return false;var d=parseISO(x.date);return d&&(!from||d>=from)&&(!to||d<=to)}).sort(function(a,b){return a.date<b.date?-1:1});
+  if(ms.length<2)return null;var a=ms[0],b=ms[ms.length-1];
+  if(!(b.cm>a.cm))return null;
+  return {k:'grow',d:4800,a:a,b:b};
+}
+function seasonChapters(list,sc,o){
   var grp=null;
   list.forEach(function(m){
     var key=m.kind?(grp?grp.key:''):season(m.date)+' '+seasonYear(m.date);
-    if(!grp||grp.key!==key){grp={key:key,items:[]};grp.ch={k:'chapter',d:1800,name:season(m.date),range:seasonYear(m.date),n:0};sc.push(grp.ch)}
+    if(!grp||grp.key!==key){grp={key:key};grp.ch={k:'chapter',d:1800,name:m.kind?'Geburtstag':season(m.date),range:seasonYear(m.date),n:0};sc.push(grp.ch)}
     if(!m.kind)grp.ch.n++;
-    if(m.kind==='letter')sc.push({k:'letter',d:3200+Math.min((m.L.text||'').length,260)*16,y:m.y,L:m.L});
-    else if(m.kind==='iv')sc.push({k:'iv',d:6500,y:m.y,pairs:ivPairs(m.I,4,m.y)});
-    else{sc.push({k:'mem',d:m.ms?2400:1700,m:m});
-      var fps=picsOf(m);for(var fj=1;fj<Math.min(fps.length,5);fj++){var pm=Object.create(m);pm.img=fps[fj].img;pm.id=fps[fj].pid;pm.ms='';sc.push({k:'mem',d:1300,m:pm})}}
+    addItem(sc,m,o);
   });
-  var nms=S.mem.filter(function(m){return m.ms&&inYear(m.date,n)}).length;
-  sc.push({k:'txt',d:4200,eb:'Abspann',h2:nm+(nm===1?' Moment':' Momente'),lead:(nms?nms+(nms===1?' Meilenstein':' Meilensteine')+' · ':'')+(run?'bis heute':'im '+(n===1?'ersten':n===2?'zweiten':n===3?'dritten':n+'.')+' Lebensjahr'),sub:'Jeder Moment zählt.'});
-  var t=0;sc.forEach(function(x){x.t0=t;t+=x.d});return {sc:sc,total:t,mode:'jahr',year:n};
 }
-function buildFilm(){
-  if(S.filmMode==='tl')return buildTL();
-  if(S.filmMode==='jahr'){var my=ageYears(TODAY)+1;if(!S.filmYear||S.filmYear>my)S.filmYear=my;return buildYear(S.filmYear)}
-  var list=S.mem.concat(ritFilmItems()).sort(function(a,b){return a.date-b.date||(a.kind?1:0)-(b.kind?1:0)||(a.kind?a.id-b.id:okey(a)-okey(b))});
-  var mp=monthPhotos(),montaged=false;
-  function montage(){if(montaged||mp.length<3)return;montaged=true;sc.push({k:'montage',d:1600+mp.length*450,items:mp})}
-  var sc=[{k:'title',d:3200}];
-  var bands=[[0,0,'Ankommen'],[1,3,'Staunen'],[4,6,'Entdecken'],[7,9,'In Bewegung'],[10,12,'Das erste Jahr'],[13,18,'Laufen lernen'],[19,999,'Kleine Person']];
+function endScene(eb,h2,lead,sub){return {k:'txt',d:4400,eb:eb,h2:h2,lead:lead,sub:sub||'Jeder Moment zählt.'}}
+
+/* Lebensfilm */
+function buildLife(o){
+  var mems=pickTop(filmMem(),o.n),list=mems.concat(o.lcap||!o.tgt?ritFilmItems():[]).sort(srtFilm);
+  var mp=monthPhotos().filter(inFilm),montaged=false,sc=headScenes('Momentitos Film',filmLead(),fmtDate(BIRTH)+' bis '+fmtDate(TODAY));
+  function montage(){if(montaged||mp.length<3||o.short)return;montaged=true;sc.push({k:'montage',d:1600+mp.length*450,items:mp})}
+  var bands=[[0,0,'Ankommen'],[1,3,'Staunen'],[4,6,'Entdecken'],[7,9,'In Bewegung'],[10,12,'Das erste Jahr'],[13,18,'Laufen lernen'],[19,30,'Kleine Person'],[31,48,'Kindergartenzeit'],[49,72,'Groß werden'],[73,9999,'Schulkind']];
   bands.forEach(function(b){
     var items=list.filter(function(m){var x=ageMonths(m.date);return x>=b[0]&&x<=b[1]});
     if(!items.length)return;
     var lo=ageMonths(items[0].date),hi=ageMonths(items[items.length-1].date);
     var range=hi===0?'Erster Monat':(lo===hi?'Monat '+lo:'Monat '+lo+'–'+hi);
     sc.push({k:'chapter',d:1800,name:b[2],range:range,n:items.filter(function(m){return !m.kind}).length});
-    items.forEach(function(m){
-      if(m.kind==='letter')sc.push({k:'letter',d:3200+Math.min((m.L.text||'').length,260)*16,y:m.y,L:m.L});
-      else if(m.kind==='iv')sc.push({k:'iv',d:6500,y:m.y,pairs:ivPairs(m.I,4,m.y)});
-      else{sc.push({k:'mem',d:m.ms?2400:1700,m:m});
-        var fps=picsOf(m);for(var fj=1;fj<Math.min(fps.length,5);fj++){var pm=Object.create(m);pm.img=fps[fj].img;pm.id=fps[fj].pid;pm.ms='';sc.push({k:'mem',d:1300,m:pm})}}
-    });
+    items.forEach(function(m){addItem(sc,m,o)});
     if(b[1]===12)montage();
   });
   montage();
-  sc.push({k:'end',d:4200});
-  var t=0;sc.forEach(function(s){s.t0=t;t+=s.d});
-  return {sc:sc,total:t};
+  var dh=dhScene(filmMem(),birthPic());if(dh)sc.push(dh);
+  var gw=growScene();if(gw)sc.push(gw);
+  gruesse(sc);
+  sc.push(endScene('Abspann',S.mem.length+(S.mem.length===1?' Moment':' Momente'),doneCount()+(doneCount()===1?' Meilenstein in ':' Meilensteine in ')+ageText(TODAY)));
+  return finish(sc,{mode:'leben'});
 }
-function filmLead(){var mo=ageMonths(TODAY);return mo<1?'Die ersten Tage':(mo===1?'Der erste Monat':'Die ersten '+mo+' Monate')}
-function sceneHTML(s){
-  var dur=(s.d/F.speed/1000).toFixed(2);
-  if(s.k==='txt')return '<div class="sc"><p class="eyebrow">'+esc(s.eb)+'</p><h2>'+esc(s.h2)+'</h2>'+(s.lead?'<p class="lead">'+esc(s.lead)+'</p>':'')+(s.sub?'<p class="sub">'+esc(s.sub)+'</p>':'')+'</div>';
-  if(s.k==='tltitle')return '<div class="sc"><p class="eyebrow">Aufwachsen im Zeitraffer</p><h2>'+esc(first())+'</h2><p class="lead">'+s.n+' Monatsfotos</p><p class="sub">'+fmtDate(BIRTH)+' bis '+fmtDate(TODAY)+'</p></div>';
-  if(s.k==='tlend')return '<div class="sc"><p class="eyebrow">Abspann</p><h2>'+ageText(TODAY)+'</h2>'+(growthLine()?'<p class="lead">'+growthLine()+'</p>':'')+'<p class="sub">Jeder Moment zählt.</p></div>';
-  if(s.k==='tl')return '<div class="sc sc-mem" style="animation:none">'+cover(s.m,'')+'<div class="cap"><h3>'+(s.n===0?'Geburt':ageLabelM(s.n))+'</h3><p>'+fmtShort(s.m.date)+'</p></div></div>';
-  if(s.k==='letter')return '<div class="sc"><p class="eyebrow">Brief zum '+s.y+'. Geburtstag</p><p class="letter">'+(s.L.text?'„'+esc(excerpt(s.L.text,260))+'“':'Eine Sprachnachricht'+(s.L.dur?' · '+mmss(s.L.dur*1000):''))+'</p><p class="sub">Von '+esc(s.L.from||'Mama und Papa')+'</p></div>';
-  if(s.k==='iv')return '<div class="sc"><p class="eyebrow">Mini-Interview mit '+yrs(s.y)+'</p>'+s.pairs.map(function(p,i){return '<div class="qa" style="animation-delay:'+(i*1.2/F.speed).toFixed(2)+'s"><p class="sub">'+esc(p[0])+'</p><p class="lead">'+esc(p[1])+'</p></div>'}).join('')+'</div>';
-  if(s.k==='montage')return '<div class="sc" style="justify-content:flex-start"><p class="eyebrow">Monatsfotos</p><h2 style="font-size:2.1rem">Das erste Jahr in '+s.items.length+' Fotos</h2><div class="mgrid">'+s.items.map(function(m,i){return '<div style="animation-delay:'+((800+i*450)/F.speed/1000).toFixed(2)+'s">'+cover(m,'sm')+'</div>'}).join('')+'</div></div>';
-  if(s.k==='title')return '<div class="sc"><p class="eyebrow">Momentitos Film</p><h2>'+esc(first())+'</h2><p class="lead">'+filmLead()+'</p><p class="sub">'+fmtDate(BIRTH)+' bis '+fmtDate(TODAY)+'</p></div>';
-  if(s.k==='chapter')return '<div class="sc"><p class="eyebrow">'+s.range+'</p><h2>'+s.name+'</h2><p class="sub">'+s.n+' '+(s.n===1?'Moment':'Momente')+'</p></div>';
-  if(s.k==='mem'){var m=s.m;
-    return '<div class="sc sc-mem"><div class="kb" style="--dur:'+dur+'s">'+cover(m,'')+'</div><div class="cap">'+(m.ms?'<span class="pill">'+ic('star',14)+'Meilenstein</span>':'')+'<h3>'+esc(m.title)+'</h3><p>'+fmtShort(m.date)+' · '+ageText(m.date)+'</p></div></div>'}
-  return '<div class="sc"><p class="eyebrow">Abspann</p><h2>'+S.mem.length+(S.mem.length===1?' Moment':' Momente')+'</h2><p class="lead">'+doneCount()+(doneCount()===1?' Meilenstein in ':' Meilensteine in ')+ageText(TODAY)+'</p>'+(growthLine()?'<p class="sub">'+growthLine()+'</p>':'')+'<p class="sub">Jeder Moment zählt.</p></div>';
+/* Jahresfilm: Lebensjahr n geht von Geburt bzw. dem (n-1). Geburtstag (exklusiv) bis einschließlich n. Geburtstag */
+function yearRange(n){return [n===1?BIRTH:bday(n-1),bday(n)]}
+function inYear(d,n){var r=yearRange(n);return (n===1?d>=r[0]:d>r[0])&&d<=r[1]}
+function yearName(n){return n===1?'Das erste Lebensjahr':(n===2?'Das zweite Lebensjahr':(n===3?'Das dritte Lebensjahr':'Das '+n+'. Lebensjahr'))}
+function yearsList(){var cur=ageYears(TODAY)+1,a=[];for(var n=1;n<=cur&&n<=18;n++){var c=S.mem.filter(function(m){return inYear(m.date,n)&&inFilm(m)}).length;a.push({n:n,c:c,run:n===cur})}return a}
+function seasonYear(d){var y=d.getFullYear(),m=d.getMonth();if(m===11)return y+'/'+String(y+1).slice(2);if(m<2)return (y-1)+'/'+String(y).slice(2);return String(y)}
+function season(d){var m=d.getMonth();return m<2||m===11?'Winter':(m<5?'Frühling':(m<8?'Sommer':'Herbst'))}
+function buildYear(n,o){
+  var rg=yearRange(n),run=TODAY<rg[1],ym=filmMem().filter(function(m){return inYear(m.date,n)});
+  var list=pickTop(ym,o.n).concat(o.lcap||!o.tgt?ritFilmItems().filter(function(x){return x.y===n}):[]).sort(srtFilm);
+  var sc=headScenes('Jahresfilm',yearName(n),fmtDate(rg[0])+' bis '+fmtDate(run?TODAY:rg[1]));
+  seasonChapters(list,sc,o);
+  var dh=dhScene(ym,n===1?birthPic():null);if(dh)sc.push(dh);
+  var gw=growScene(n===1?null:rg[0],rg[1]);if(gw)sc.push(gw);
+  gruesse(sc);
+  var nm=ym.length,nms=ym.filter(function(m){return m.ms}).length;
+  sc.push(endScene('Abspann',nm+(nm===1?' Moment':' Momente'),(nms?nms+(nms===1?' Meilenstein':' Meilensteine')+' · ':'')+(run?'bis heute':'im '+(n===1?'ersten':n===2?'zweiten':n===3?'dritten':n+'.')+' Lebensjahr')));
+  return finish(sc,{mode:'jahr',year:n});
 }
+/* Highlights: die schönsten Momente in etwa einer Minute */
+function buildHL(o){
+  var all=filmMem(),list=pickTop(all,o.n).sort(srtFilm);
+  var sc=headScenes('Highlights',filmLead(),'Die schönsten Momente');
+  list.forEach(function(m){addItem(sc,m,o)});
+  gruesse(sc);
+  sc.push(endScene('Abspann',list.length+' Highlights','aus '+all.length+(all.length===1?' Moment':' Momenten')));
+  return finish(sc,{mode:'hl'});
+}
+/* Geburtstagsfilm: Damals und heute, das Jahr in Bildern, Messlatte, Brief und Interview */
+function gbList(){var my=Math.min(18,ageYears(TODAY)+1),a=[];for(var n=1;n<=my;n++)a.push(n);return a}
+function gbDefault(){var y=ageYears(TODAY),dn=Math.round((bday(y+1)-TODAY)/DAY);return Math.max(1,Math.min(18,dn<=60||y<1?y+1:y))}
+function buildGb(n,o){
+  var rg=yearRange(n),run=TODAY<rg[1],ym=filmMem().filter(function(m){return inYear(m.date,n)});
+  var gm=ritMem('geb-'+n),list=pickTop(ym,o.n).sort(srtFilm);
+  var sc=headScenes('Zum '+n+'. Geburtstag',n===1?'Ein Jahr voller Momente':yrs(n)+' voller Momente',fmtDate(rg[0])+' bis '+fmtDate(run?TODAY:rg[1]),gm);
+  var dh=dhScene(ym.concat(birthPic()?[birthPic()]:[]),birthPic());if(dh)sc.push(dh);
+  seasonChapters(list.filter(function(m){return m!==gm}),sc,o);
+  var gw=growScene(null,rg[1]);if(gw)sc.push(gw);
+  ritFilmItems().filter(function(x){return x.y===n}).forEach(function(x){addItem(sc,x,o.lcap?o:{lcap:30})});
+  if(gm&&inFilm(gm))addItem(sc,gm,o);
+  sc.push(endScene('Alles Gute zum '+n+'. Geburtstag',first(),FS().gruss||'Wir haben dich lieb.'));
+  return finish(sc,{mode:'gb',year:n});
+}
+/* Monatsrückblick */
+function monthKey(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)}
+function monthName(k){var p=k.split('-');return MON[+p[1]-1]+' '+p[0]}
+function monthsList(){var c={};filmMem().forEach(function(m){var k=monthKey(m.date);c[k]=(c[k]||0)+1});return Object.keys(c).sort().reverse().slice(0,36).map(function(k){return {k:k,c:c[k]}})}
+function buildMonth(k,o){
+  var list=pickTop(filmMem().filter(function(m){return monthKey(m.date)===k}),o.n).sort(srtFilm);
+  var p=k.split('-'),end=new Date(+p[0],+p[1],0),last=end<TODAY?end:TODAY;
+  var sc=headScenes('Monatsrückblick',monthName(k),ageText(last));
+  list.forEach(function(m){addItem(sc,m,o)});
+  gruesse(sc);
+  sc.push(endScene('Abspann',list.length+(list.length===1?' Moment':' Momente'),'im '+monthName(k)));
+  return finish(sc,{mode:'monat',key:k});
+}
+/* Themenfilme, erkannt an Titel und Notiz */
+function themeItems(id){var th=THEMES.filter(function(x){return x[0]===id})[0]||THEMES[0];return filmMem().filter(function(m){return th[2](m,((m.title||'')+' '+(m.note||'')).toLowerCase())})}
+function themeName(id){var th=THEMES.filter(function(x){return x[0]===id})[0]||THEMES[0];return th[1]}
+function buildTheme(id,o){
+  var list=pickTop(themeItems(id),o.n).sort(srtFilm),sc=headScenes('Themenfilm',themeName(id),list.length?fmtShort(list[0].date)+' bis '+fmtShort(list[list.length-1].date):'');
+  var cur=-1,ch=null;
+  list.forEach(function(m){var y=ageYears(m.date)+1;if(y!==cur){cur=y;ch={k:'chapter',d:1800,name:y+'. Lebensjahr',range:themeName(id),n:0};sc.push(ch)}ch.n++;addItem(sc,m,o)});
+  gruesse(sc);
+  sc.push(endScene('Abspann',list.length+(list.length===1?' Moment':' Momente'),themeName(id)));
+  return finish(sc,{mode:'thema',key:id});
+}
+/* Familiengruß: die letzten Monate, mit Widmung und Gruß, z. B. für Oma und Opa */
+function buildGruss(mo,o){
+  var from=addMonths(TODAY,-mo),list=pickTop(filmMem().filter(function(m){return m.date>from}),o.n).sort(srtFilm),fs=FS();
+  var sc=[{k:'title',d:3600,eb:'Ein Gruß von',h2:fs.title||first(),lead:mo===12?'Das letzte Jahr':'Die letzten '+mo+' Monate',sub:fmtDate(from)+' bis '+fmtDate(TODAY),pic:titlePic()}];
+  sc.push({k:'wid',d:3200,eb:'Gewidmet',text:fs.wid||'Für euch, mit ganz viel Liebe'});
+  seasonChapters(list,sc,o);
+  var gw=growScene(from,null);if(gw)sc.push(gw);
+  sc.push(endScene('Bis ganz bald',first(),fs.gruss||'Wir denken an euch!'));
+  return finish(sc,{mode:'gruss',months:mo});
+}
+/* Zeitraffer */
+function buildTL(){
+  var ph=tlPhotos(),sc=[{k:'tltitle',d:2600,n:ph.length}];
+  ph.forEach(function(m){sc.push({k:'tl',d:650,m:m,n:monthNo(m.rit)})});
+  sc.push({k:'tlend',d:3200});
+  return finish(sc,{mode:'tl'});
+}
+/* Takt, Übergänge, Abspieler und Startzeiten festlegen */
+function finish(sc,info){
+  var T=TUNES[S.music],unit=T&&info.mode!=='tl'?T.beat*2:0,TRS=['fade','slide','zoom','wipe'],ti=0,slot={v:0,a:0},t=0;
+  sc.forEach(function(s,i){
+    if(unit&&!s.src&&/^(mem|col|chapter|title|txt|wid|dh|grow)$/.test(s.k))s.d=Math.max(1,Math.round(s.d/unit))*unit;
+    s.tr=s.k==='tl'||i===0?'':(/^(mem|col|vid|aud|dh)$/.test(s.k)?TRS[ti++%4]:'fade');
+    s.kb=i%4;
+    if(s.src)s.slot=slot[s.kind]++%2;
+    s.t0=t;t+=s.d;
+  });
+  info.sc=sc;info.total=Math.max(t,1);return info;
+}
+function buildFilm(){
+  var md=S.filmMode,o=lenOpt(lenFor(md));
+  if(md==='tl')return buildTL();
+  if(md==='hl')return fitLen({vcap:3,acap:4.5,lcap:0,n:22,tgt:62000,short:true},buildHL);
+  if(md==='jahr'){var my=ageYears(TODAY)+1;if(!S.filmYear||S.filmYear>my)S.filmYear=my;return fitLen(o,function(x){return buildYear(S.filmYear,x)})}
+  if(md==='gb'){if(!S.filmGb||S.filmGb>gbList().length)S.filmGb=gbDefault();return fitLen(o,function(x){return buildGb(S.filmGb,x)})}
+  if(md==='monat'){var ml=monthsList();if(!S.filmMonth||!ml.some(function(x){return x.k===S.filmMonth}))S.filmMonth=ml.length?ml[0].k:monthKey(TODAY);return fitLen(o,function(x){return buildMonth(S.filmMonth,x)})}
+  if(md==='thema'){S.filmTheme=S.filmTheme||'erste';return fitLen(o,function(x){return buildTheme(S.filmTheme,x)})}
+  if(md==='gruss'){S.filmGr=S.filmGr||12;return fitLen(o,function(x){return buildGruss(S.filmGr,x)})}
+  return fitLen(o,buildLife);
+}
+function filmLead(){var mo=ageMonths(TODAY);return mo<1?'Die ersten Tage':(mo===1?'Der erste Monat':(mo<24?'Die ersten '+mo+' Monate':'Die ersten '+ageText(TODAY)))}
+
+/* ---------- Bilder ---------- */
+var IMGC={};
+function gimg(key,src){
+  if(!src)return null;var c=IMGC[key];
+  if(c&&c.s===src)return c.ok?c.im:null;
+  var im=new Image();c=IMGC[key]={s:src,im:im,ok:false};
+  c.p=new Promise(function(res){im.onload=function(){c.ok=true;res();if(F&&!F.playing&&!X)filmDraw()};im.onerror=function(){res()}});
+  im.src=src;return null;
+}
+function imgReady(key,src){gimg(key,src);var c=IMGC[key];return c&&c.p?c.p:Promise.resolve()}
+function sImgs(s){
+  var a=[];
+  if(s.m&&s.k!=='col')a.push(['c'+s.m.id,s.m.img]);
+  if(s.pics)s.pics.forEach(function(p){a.push(['p'+p.pid,p.img])});
+  if(s.items)s.items.forEach(function(m){a.push(['c'+m.id,m.img])});
+  if(s.ma)a.push(['c'+s.ma.id,s.ma.img]);if(s.mb)a.push(['c'+s.mb.id,s.mb.img]);
+  if(s.pic)a.push([s.pic.key,s.pic.src]);
+  return a.filter(function(x){return x[1]});
+}
+
+/* ---------- Video und Ton im Film ---------- */
+var MP=null;
+function mpInit(){
+  if(MP)return MP;
+  var box=document.createElement('div');box.setAttribute('aria-hidden','true');
+  box.style.cssText='position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none;overflow:hidden;z-index:-1';
+  document.body.appendChild(box);
+  MP={v:[],a:[],an:null,data:null};
+  if(ensureAC()){try{MP.an=AC.createAnalyser();MP.an.fftSize=64;MP.data=new Uint8Array(MP.an.frequencyBinCount)}catch(e){MP.an=null}}
+  ['v','a'].forEach(function(k){for(var i=0;i<2;i++){
+    var e=document.createElement(k==='v'?'video':'audio');e.preload='auto';e.playsInline=true;e.setAttribute('playsinline','');e._src='';
+    e.addEventListener('seeked',function(){if(F&&!F.playing&&!X)filmDraw()});
+    e.addEventListener('loadeddata',function(){if(F&&!F.playing&&!X)filmDraw()});
+    if(AC){try{var g=AC.createGain(),sn=AC.createMediaElementSource(e);sn.connect(g);g.connect(BUS);if(MP.an)g.connect(MP.an);e._g=g}catch(x){e._g=null}}
+    box.appendChild(e);MP[k].push(e)}});
+  return MP;
+}
+function mpEl(s){return MP&&s&&s.src?MP[s.kind][s.slot]:null}
+function mpAll(){return MP?MP.v.concat(MP.a):[]}
+function mpVol(e,v){v=Math.max(0,Math.min(1,v));if(e._g){try{e._g.gain.value=v}catch(x){}}else e.volume=v}
+function mpLoad(e,src,off){if(e._src===src)return;try{e.pause()}catch(x){}e._src=src;e.src=src;try{e.currentTime=off||0}catch(x){}}
+function scIdx(t){var i=0;for(var k=0;k<F.sc.length;k++){if(F.sc[k].t0<=t)i=k;else break}return i}
+function syncMedia(t,playing){
+  if(!MP||!F)return;
+  var i=scIdx(t),s=F.sc[i],cur=mpEl(s),seen={};
+  if(cur)mpLoad(cur,s.src,s.off);
+  for(var k=i+1;k<F.sc.length&&k<i+10;k++){var n=F.sc[k];if(n.src&&!seen[n.kind]){seen[n.kind]=1;var ne=mpEl(n);if(ne!==cur)mpLoad(ne,n.src,n.off)}}
+  mpAll().forEach(function(e){if(e!==cur&&!e.paused)e.pause()});
+  if(cur){
+    var lc=(t-s.t0)/1000,mt=(s.off||0)+lc,ln=s.d/1000,dur=isFinite(cur.duration)?cur.duration:1e9;
+    mpVol(cur,Math.min(lc/.15,(ln-lc)/.6,1));
+    if(playing&&mt<dur-.05){
+      try{if(cur.playbackRate!==F.speed)cur.playbackRate=F.speed}catch(x){}
+      if(cur.readyState>=1&&Math.abs(cur.currentTime-mt)>.6)try{cur.currentTime=mt}catch(x){}
+      if(cur.paused){var pp=cur.play();if(pp&&pp.catch)pp.catch(function(){})}
+    }else{
+      if(!cur.paused)cur.pause();
+      if(!playing&&cur.readyState>=1&&Math.abs(cur.currentTime-mt)>.15)try{cur.currentTime=Math.max(0,Math.min(mt,dur-.05))}catch(x){}
+    }
+  }
+  duck(!!(cur&&playing&&s.snd));
+}
+/* Während ein Video oder eine Aufnahme läuft, folgt die Filmzeit dem Abspieler, damit Bild und Ton zusammenpassen */
+function filmAdvance(dt){
+  var i=scIdx(F.t),s=F.sc[i],e=mpEl(s);
+  if(e&&e._src===s.src&&!e.paused&&!e.ended&&e.readyState>=3){
+    var v=s.t0+(e.currentTime-(s.off||0))*1000;
+    if(v>=s.t0&&v<s.t0+s.d&&Math.abs(v-F.t)<1500){F.t=Math.min(Math.max(v,F.t-60),F.total);return}
+  }
+  F.t=Math.min(F.t+dt*F.speed,F.total);
+}
+
+/* ---------- Zeichnen ---------- */
+var FD="'Bricolage Grotesque','Segoe UI',sans-serif",FB="'Figtree','Segoe UI',sans-serif",FCOL=null;
+function fcol(){if(!FCOL)FCOL={mint:cssVar('--mint','#6FD3AE'),ink:cssVar('--mint-ink','#0F3D2D'),pale:cssVar('--mint-pale','#A8E8D0')};return FCOL}
+function wrap(ctx,text,maxW){
+  var words=String(text).split(' '),lines=[],cur='';
+  words.forEach(function(w){var t=cur?cur+' '+w:w;if(ctx.measureText(t).width>maxW&&cur){lines.push(cur);cur=w}else cur=t});
+  if(cur)lines.push(cur);return lines;
+}
+function setLS(ctx,px){if('letterSpacing' in ctx)ctx.letterSpacing=px+'px'}
+function textBlock(ctx,W,H,items,alpha,y0){
+  var pad=W*.08,maxW=W-2*pad,h=0;
+  items.forEach(function(it){ctx.font=it.font;setLS(ctx,it.ls||0);it.lines=wrap(ctx,it.upper?String(it.text).toUpperCase():it.text,maxW);h+=it.gap+it.lines.length*it.lh});
+  var y=y0!=null?y0:(H-h)/2;
+  ctx.globalAlpha=alpha;ctx.textBaseline='alphabetic';ctx.textAlign='left';
+  items.forEach(function(it){y+=it.gap;ctx.font=it.font;setLS(ctx,it.ls||0);ctx.fillStyle=it.color;
+    it.lines.forEach(function(l){y+=it.lh;ctx.fillText(l,pad,y-it.lh*.2)})});
+  setLS(ctx,0);ctx.globalAlpha=1;return y;
+}
+function rrect(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+function ease(p){p=Math.max(0,Math.min(1,p));return 1-Math.pow(1-p,2)}
+/* Bild randlos einpassen, mit langsamer Kamerafahrt (kb 0 heranzoomen, 1 herauszoomen, 2/3 seitlich, -1 ruhig) */
+function drawFit(ctx,im,x,y,w,h,kb,p){
+  var iw=im.videoWidth||im.naturalWidth,ih=im.videoHeight||im.naturalHeight;if(!iw||!ih)return false;
+  var e=ease(p),z=1,dx=0;
+  if(kb===0)z=1+.09*e;else if(kb===1)z=1.09-.09*e;else if(kb===2){z=1.08;dx=(.5-e)*.06}else if(kb===3){z=1.08;dx=(e-.5)*.06}
+  var s=Math.max(w/iw,h/ih)*z,dw=iw*s,dh=ih*s;
+  ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();
+  ctx.drawImage(im,x+(w-dw)/2+dx*w,y+(h-dh)/2,dw,dh);ctx.restore();return true;
+}
+/* Ohne Foto: Typografie-Cover wie in der Liste (Alter in großen Ziffern) */
+function drawCoverCanvas(ctx,W,H,m,plain){
+  var hue=coverHue(m)||210;
+  ctx.fillStyle='hsl('+hue+',34%,23%)';ctx.fillRect(0,0,W,H);
+  var d=W*.8,cx=W-(coverAx(m)/100)*W-d/2,cy=-.28*H+d/2;
+  ctx.fillStyle='hsl('+hue+',34%,30%)';ctx.beginPath();ctx.arc(cx,cy,d/2,0,Math.PI*2);ctx.fill();
+  if(plain)return;
+  var ca=coverAge(m.date),big=ca[0],lab=ca[1];
+  var fs=Math.min(W,H*.9)*.4;ctx.fillStyle='#F1EEFF';ctx.textAlign='left';ctx.textBaseline='top';
+  ctx.font='700 '+fs+'px '+FD;setLS(ctx,-fs*.04);ctx.fillText(String(big),W*.08,H*.09);
+  ctx.font='600 '+(W*.04)+'px '+FB;setLS(ctx,W*.04*.08);ctx.globalAlpha=.75;ctx.fillText(String(lab).toUpperCase(),W*.08,H*.09+fs*.9+W*.012);
+  ctx.globalAlpha=1;setLS(ctx,0);
+}
+function drawCover(ctx,x,y,w,h,m,im,kb,p,plain){
+  if(im&&drawFit(ctx,im,x,y,w,h,kb,p))return;
+  ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();ctx.translate(x,y);drawCoverCanvas(ctx,w,h,m,plain);ctx.restore();
+}
+function pill(ctx,x,y,lab,u,bg,fg){ctx.font='600 '+(12.5*u)+'px '+FB;var w=ctx.measureText(lab).width+22*u,ph=24*u;rrect(ctx,x,y-ph+4*u,w,ph,ph/2);ctx.fillStyle=bg;ctx.fill();ctx.fillStyle=fg;ctx.fillText(lab,x+11*u,y-3.5*u);return w}
+/* Bildunterschrift: Titel, Notiz als Untertitel, Datum und Alter */
+function drawCap(ctx,W,H,m,local,o){
+  var u=W/400,pad=22*u,C=fcol();o=o||{};
+  var g=ctx.createLinearGradient(0,H*.42,0,H);g.addColorStop(0,'rgba(10,11,25,0)');g.addColorStop(1,'rgba(10,11,25,.92)');ctx.fillStyle=g;ctx.fillRect(0,H*.42,W,H*.58);
+  var y=H-24*u;ctx.textAlign='left';ctx.textBaseline='alphabetic';
+  ctx.font=(14.4*u)+'px '+FB;ctx.fillStyle='#D5D6EA';ctx.fillText(fmtShort(m.date)+' · '+ageText(m.date)+(o.tag?' · '+o.tag:''),pad,y);
+  y-=26*u;
+  var note=m.note&&!o.noNote?excerpt(m.note,130):'';
+  if(note){ctx.font='italic '+(16*u)+'px '+FB;var nl=wrap(ctx,'„'+note+'“',W-2*pad).slice(0,3),na=Math.max(0,Math.min(1,(local-450)/450));
+    ctx.save();ctx.globalAlpha*=na;ctx.fillStyle='#ECEBF8';for(var j=nl.length-1;j>=0;j--){ctx.fillText(nl[j],pad,y);y-=21*u}ctx.restore();y-=9*u}
+  ctx.font='700 '+(28.8*u)+'px '+FD;setLS(ctx,-.86*u);ctx.fillStyle='#fff';
+  var tl=wrap(ctx,m.title||'',W-2*pad).slice(0,3);
+  for(var i=tl.length-1;i>=0;i--){ctx.fillText(tl[i],pad,y);y-=30*u}
+  setLS(ctx,0);
+  var x=pad;
+  if(m.ms)x+=pill(ctx,x,y,'★  Meilenstein',u,C.mint,C.ink)+8*u;
+  if(m.fav)pill(ctx,x,y,'♥  Lieblingsmoment',u,'rgba(255,255,255,.92)','#9A3F56');
+}
+/* Wellenform: echte Lautstärke, wenn verfügbar, sonst sanfte Bewegung */
+function drawWave(ctx,x,y,w,h,local,live){
+  var n=28,bw=w/n*.55,data=null;
+  if(live&&MP&&MP.an){try{MP.an.getByteFrequencyData(MP.data);data=MP.data}catch(e){data=null}}
+  ctx.fillStyle='rgba(255,255,255,.9)';
+  for(var i=0;i<n;i++){
+    var a=data?Math.min(1,.12+data[Math.min(data.length-1,Math.floor(i*data.length/n*.8))]/255*1.1):(.25+.3*Math.abs(Math.sin(local/170+i*.7)*Math.cos(local/310+i*1.3)));
+    var bh=Math.max(h*.08,h*a);rrect(ctx,x+i*(w/n)+(w/n-bw)/2,y+(h-bh)/2,bw,bh,bw/2);ctx.fill();
+  }
+}
+function drawGrow(ctx,W,H,s,local,alpha){
+  var u=W/400,C=fcol(),a=s.a,b=s.b,p=ease(Math.max(0,local-500)/2400),cm=a.cm+(b.cm-a.cm)*p;
+  var y=textBlock(ctx,W,H,[{font:'600 '+(12*u)+'px '+FB,ls:1.7*u,color:C.pale,lh:16*u,gap:0,upper:true,text:'So bist du gewachsen'}],alpha,H*.12);
+  ctx.globalAlpha=alpha;ctx.textAlign='left';ctx.textBaseline='alphabetic';
+  ctx.fillStyle='#F4F2FF';ctx.font='700 '+(64*u)+'px '+FD;setLS(ctx,-2.4*u);ctx.fillText(fmtNum(Math.round(cm*10)/10)+' cm',W*.08,y+70*u);setLS(ctx,0);
+  ctx.font=(15*u)+'px '+FB;ctx.fillStyle='#B9BAD6';
+  ctx.fillText(fmtNum(a.cm)+' cm am '+fmtShort(parseISO(a.date)),W*.08,y+104*u);
+  ctx.fillText(fmtNum(b.cm)+' cm am '+fmtShort(parseISO(b.date)),W*.08,y+126*u);
+  if(a.kg!=null&&b.kg!=null&&b.kg>a.kg)ctx.fillText('Gewicht: von '+fmtNum(a.kg,2)+' auf '+fmtNum(b.kg,2)+' kg',W*.08,y+148*u);
+  /* Messlatte */
+  var top=y+180*u,bot=H-40*u,hh=bot-top,max=Math.ceil(b.cm*1.12/10)*10,rx=W*.62,rw=W*.12;
+  ctx.fillStyle='rgba(255,255,255,.08)';rrect(ctx,rx,top,rw,hh,8*u);ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=1.5*u;ctx.font=(11*u)+'px '+FB;ctx.fillStyle='#B9BAD6';
+  for(var c=0;c<=max;c+=10){var ty=bot-c/max*hh;ctx.beginPath();ctx.moveTo(rx,ty);ctx.lineTo(rx+(c%50?rw*.3:rw*.55),ty);ctx.stroke();if(c%(max>100?50:20)===0&&c)ctx.fillText(c+' cm',rx+rw+8*u,ty+4*u)}
+  var hb=cm/max*hh;ctx.fillStyle=C.mint;rrect(ctx,rx+rw*.6,bot-hb,rw*.4,hb,6*u);ctx.fill();
+  var ha=a.cm/max*hh;ctx.strokeStyle='rgba(255,255,255,.7)';ctx.setLineDash([5*u,4*u]);ctx.beginPath();ctx.moveTo(rx-10*u,bot-ha);ctx.lineTo(rx+rw,bot-ha);ctx.stroke();ctx.setLineDash([]);
+  ctx.globalAlpha=1;
+}
+function drawDH(ctx,W,H,s,local){
+  var u=W/400,C=fcol(),port=H/W>1.4,gap=10*u,top=port?70*u:64*u,pad=W*.06,a2=ease((local-900)/600);
+  textBlock(ctx,W,H,[{font:'600 '+(12*u)+'px '+FB,ls:1.7*u,color:C.pale,lh:16*u,gap:0,upper:true,text:'Damals und heute'}],Math.min(1,local/450),20*u);
+  var cells=port?[[pad,top,W-2*pad,(H-top-pad-gap)/2],[pad,top+(H-top-pad-gap)/2+gap,W-2*pad,(H-top-pad-gap)/2]]:[[pad,top,(W-2*pad-gap)/2,H-top-pad],[pad+(W-2*pad-gap)/2+gap,top,(W-2*pad-gap)/2,H-top-pad]];
+  [[s.ma,'Damals',1],[s.mb,'Heute',a2]].forEach(function(x,i){
+    var c=cells[i],m=x[0];if(x[2]<=0)return;
+    ctx.save();ctx.globalAlpha=x[2];ctx.translate(port?0:(1-x[2])*30*u,port?(1-x[2])*30*u:0);
+    rrect(ctx,c[0],c[1],c[2],c[3],14*u);ctx.clip();drawCover(ctx,c[0],c[1],c[2],c[3],m,gimg('c'+m.id,m.img),i?0:1,local/s.d);
+    var g=ctx.createLinearGradient(0,c[1]+c[3]*.6,0,c[1]+c[3]);g.addColorStop(0,'rgba(10,11,25,0)');g.addColorStop(1,'rgba(10,11,25,.85)');ctx.fillStyle=g;ctx.fillRect(c[0],c[1],c[2],c[3]);
+    ctx.textAlign='left';ctx.textBaseline='alphabetic';ctx.fillStyle='#fff';ctx.font='700 '+(24*u)+'px '+FD;ctx.fillText(x[1],c[0]+14*u,c[1]+c[3]-34*u);
+    ctx.font=(13*u)+'px '+FB;ctx.fillStyle='#D5D6EA';var dl=ageText(m.date)+' · '+fmtShort(m.date);if(ctx.measureText(dl).width>c[2]-24*u)dl=ageText(m.date);ctx.fillText(dl,c[0]+14*u,c[1]+c[3]-14*u);
+    ctx.restore();
+  });
+}
+function drawCollage(ctx,W,H,s,local){
+  var u=W/400,n=s.pics.length,g=5*u,port=H/W>1.4,R=[];
+  if(n===2)R=port?[[0,0,W,H/2-g/2],[0,H/2+g/2,W,H/2-g/2]]:[[0,0,W/2-g/2,H],[W/2+g/2,0,W/2-g/2,H]];
+  else if(n===3)R=port?[[0,0,W,H*.56-g/2],[0,H*.56+g/2,W/2-g/2,H*.44-g/2],[W/2+g/2,H*.56+g/2,W/2-g/2,H*.44-g/2]]:[[0,0,W*.6-g/2,H],[W*.6+g/2,0,W*.4-g/2,H/2-g/2],[W*.6+g/2,H/2+g/2,W*.4-g/2,H/2-g/2]];
+  else R=[[0,0,W/2-g/2,H/2-g/2],[W/2+g/2,0,W/2-g/2,H/2-g/2],[0,H/2+g/2,W/2-g/2,H/2-g/2],[W/2+g/2,H/2+g/2,W/2-g/2,H/2-g/2]];
+  s.pics.forEach(function(p,j){
+    var a=ease((local-j*320)/380);if(a<=0)return;var r=R[j];
+    ctx.save();ctx.globalAlpha=a;ctx.translate(r[0]+r[2]/2,r[1]+r[3]/2);ctx.scale(.94+.06*a,.94+.06*a);ctx.translate(-(r[0]+r[2]/2),-(r[1]+r[3]/2));
+    drawCover(ctx,r[0],r[1],r[2],r[3],s.m,gimg('p'+p.pid,p.img),(s.kb+j)%4,local/s.d);ctx.restore();
+  });
+  drawCap(ctx,W,H,s.m,local);
+}
+function drawScene(ctx,W,H,s,local,live){
+  var u=W/400,p=Math.min(local/s.d,1),ta=Math.min(1,local/450),C=fcol();
+  ctx.globalAlpha=1;ctx.fillStyle='#12142A';ctx.fillRect(0,0,W,H);
+  var eb={font:'600 '+(12*u)+'px '+FB,ls:1.7*u,color:C.pale,lh:16*u,gap:0,upper:true};
+  var h2={font:'700 '+(58*u)+'px '+FD,ls:-2.3*u,color:'#F4F2FF',lh:55*u,gap:10*u};
+  var ld={font:(18.4*u)+'px '+FB,color:'#F4F2FF',lh:26*u,gap:10*u};
+  var sb={font:(15*u)+'px '+FB,color:'#B9BAD6',lh:22*u,gap:6*u};
+  var qt={font:'700 '+(26*u)+'px '+FD,ls:-.5*u,color:'#F4F2FF',lh:33*u,gap:14*u};
+  function mk(o,txt){var c={};for(var q in o)c[q]=o[q];c.text=txt;return c}
+  var k=s.k,it=null,m=s.m;
+  if(k==='tl'){
+    drawCover(ctx,0,0,W,H,m,gimg('c'+m.id,m.img),-1,0);
+    var g2=ctx.createLinearGradient(0,H*.7,0,H);g2.addColorStop(0,'rgba(10,11,25,0)');g2.addColorStop(1,'rgba(10,11,25,.85)');ctx.fillStyle=g2;ctx.fillRect(0,H*.7,W,H*.3);
+    ctx.textAlign='left';ctx.textBaseline='alphabetic';ctx.fillStyle='#fff';ctx.font='700 '+(28.8*u)+'px '+FD;setLS(ctx,-.86*u);ctx.fillText(s.n===0?'Geburt':ageLabelM(s.n),22*u,H-46*u);setLS(ctx,0);
+    ctx.font=(14.4*u)+'px '+FB;ctx.fillStyle='#D5D6EA';ctx.fillText(fmtShort(m.date),22*u,H-24*u);
+  }else if(k==='mem'){
+    drawCover(ctx,0,0,W,H,m,gimg('c'+m.id,m.img),s.kb,p);drawCap(ctx,W,H,m,local);
+  }else if(k==='col'){
+    drawCollage(ctx,W,H,s,local);
+  }else if(k==='vid'){
+    var e=mpEl(s);
+    if(!(e&&e._src===s.src&&e.readyState>=2&&drawFit(ctx,e,0,0,W,H,-1,0)))drawCover(ctx,0,0,W,H,m,gimg('c'+m.id,m.img),0,p);
+    drawCap(ctx,W,H,m,local,{tag:'Video'});
+  }else if(k==='aud'){
+    drawCover(ctx,0,0,W,H,m,gimg('c'+m.id,m.img),s.kb,p,true);
+    ctx.fillStyle='rgba(10,11,25,.55)';ctx.fillRect(0,0,W,H);
+    textBlock(ctx,W,H,[mk(eb,'Sprachnachricht')],ta,H*.2);
+    drawWave(ctx,W*.1,H*.3,W*.8,H*.2,local,live);
+    drawCap(ctx,W,H,m,local,{tag:'Zum Anhören'});
+  }else if(k==='title'){
+    if(s.pic){var ti=gimg(s.pic.key,s.pic.src);if(ti){drawFit(ctx,ti,0,0,W,H,0,p);ctx.fillStyle='rgba(10,11,25,.55)';ctx.fillRect(0,0,W,H)}}
+    it=[mk(eb,s.eb),mk(h2,s.h2)].concat(s.lead?[mk(ld,s.lead)]:[]).concat(s.sub?[mk(sb,s.sub)]:[]);
+  }else if(k==='wid'){
+    it=(s.eb?[mk(eb,s.eb)]:[]).concat([mk(qt,s.text)]);
+  }else if(k==='txt')it=[mk(eb,s.eb),mk(h2,s.h2)].concat(s.lead?[mk(ld,s.lead)]:[]).concat(s.sub?[mk(sb,s.sub)]:[]);
+  else if(k==='tltitle')it=[mk(eb,'Aufwachsen im Zeitraffer'),mk(h2,first()),mk(ld,s.n+' Monatsfotos'),mk(sb,fmtDate(BIRTH)+' bis '+fmtDate(TODAY))];
+  else if(k==='tlend')it=[mk(eb,'Abspann'),mk(h2,ageText(TODAY))].concat(growthLine()?[mk(ld,growthLine())]:[]).concat([mk(sb,'Jeder Moment zählt.')]);
+  else if(k==='chapter')it=[mk(eb,s.range),mk(h2,s.name),mk(sb,s.n+' '+(s.n===1?'Moment':'Momente'))];
+  else if(k==='letter'){
+    var lq={font:'700 '+(22*u)+'px '+FD,color:'#F4F2FF',lh:29*u,gap:14*u};
+    it=[mk(eb,'Brief zum '+s.y+'. Geburtstag'),mk(lq,s.L.text?'„'+excerpt(s.L.text,260)+'“':'Eine Sprachnachricht'+(s.L.dur?' · '+mmss(s.L.dur*1000):'')),mk(sb,'Von '+(s.L.from||'Mama und Papa')+(s.src?' · zum Anhören':''))];
+    if(s.src){ctx.globalAlpha=ta;drawWave(ctx,W*.08,H*.84,W*.5,H*.07,local,live);ctx.globalAlpha=1}
+  }else if(k==='iv'){it=[mk(eb,'Mini-Interview mit '+yrs(s.y))];
+    var shown=Math.min(s.pairs.length,1+Math.floor(local/1200));
+    s.pairs.forEach(function(pq,qi){var a=qi<shown?1:0;it.push({font:(14*u)+'px '+FB,color:a?'#B9BAD6':'rgba(0,0,0,0)',lh:20*u,gap:16*u,text:pq[0]});it.push({font:'600 '+(20*u)+'px '+FB,color:a?'#F4F2FF':'rgba(0,0,0,0)',lh:27*u,gap:2*u,text:pq[1]})})}
+  else if(k==='montage'){
+    textBlock(ctx,W,H*.42,[mk(eb,'Monatsfotos'),mk({font:'700 '+(34*u)+'px '+FD,ls:-1.2*u,color:'#F4F2FF',lh:36*u,gap:8*u},'Das erste Jahr in '+s.items.length+' Fotos')],ta);
+    var pad=W*.08,gap=8*u,cs=(W-2*pad-3*gap)/4,shownM=Math.floor(Math.max(0,local-800)/450)+1;
+    s.items.forEach(function(mm,mi){if(mi>=shownM)return;var cx=pad+(mi%4)*(cs+gap),cy=H*.36+Math.floor(mi/4)*(cs+gap);
+      ctx.save();rrect(ctx,cx,cy,cs,cs,12*u);ctx.clip();drawCover(ctx,cx,cy,cs,cs,mm,gimg('c'+mm.id,mm.img),-1,0);ctx.restore()});
+  }
+  else if(k==='dh')drawDH(ctx,W,H,s,local);
+  else if(k==='grow')drawGrow(ctx,W,H,s,local,ta);
+  if(it)textBlock(ctx,W,H,it,ta);
+  ctx.globalAlpha=1;
+}
+var FBUF=null;
+function drawFrame(ctx,W,H,t,bar,live){
+  var i=scIdx(t),s=F.sc[i],local=t-s.t0,TR=520;
+  if(s.tr&&local<TR&&i>0){
+    var pr=F.sc[i-1];drawScene(ctx,W,H,pr,pr.d,false);
+    if(!FBUF)FBUF=document.createElement('canvas');if(FBUF.width!==W||FBUF.height!==H){FBUF.width=W;FBUF.height=H}
+    drawScene(FBUF.getContext('2d'),W,H,s,local,live);
+    var q=local/TR,e=q*q*(3-2*q);ctx.save();
+    if(s.tr==='slide')ctx.translate(Math.round((1-e)*W),0);
+    else if(s.tr==='zoom'){ctx.globalAlpha=e;ctx.translate(W/2,H/2);var z=1.12-.12*e;ctx.scale(z,z);ctx.translate(-W/2,-H/2)}
+    else if(s.tr==='wipe'){ctx.beginPath();ctx.arc(W/2,H/2,e*Math.hypot(W,H)/2+1,0,Math.PI*2);ctx.clip()}
+    else ctx.globalAlpha=e;
+    ctx.drawImage(FBUF,0,0);ctx.restore();
+  }else drawScene(ctx,W,H,s,local,live);
+  if(bar){ctx.globalAlpha=1;ctx.fillStyle=fcol().mint;ctx.fillRect(0,0,W*t/F.total,4*W/400)}
+}
+function filmDraw(){
+  var cv=$('fcv');if(!cv||!F)return;
+  var r=cv.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2),W=Math.round(r.width*dpr),H=Math.round(r.height*dpr);
+  if(!W||!H)return;
+  if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
+  drawFrame(cv.getContext('2d'),W,H,F.t,false,F.playing);
+}
+
+/* ---------- Film-Reiter ---------- */
 function musicChips(){
-  var o=[['aus','Ohne Musik'],['spieluhr',TUNES.spieluhr.name],['wiegenlied',TUNES.wiegenlied.name],['froehlich',TUNES.froehlich.name]];
+  var o=[['aus','Ohne Musik']];for(var k in TUNES)o.push([k,TUNES[k].name]);
   if(custom.el)o.push(['eigene','Eigene: '+S.musicName]);
   return o.map(function(x){return '<button class="chip" data-act="music" data-v="'+x[0]+'" aria-pressed="'+(S.music===x[0])+'">'+esc(x[1])+'</button>'}).join('')
    +'<label class="chip" for="m-file" style="display:inline-flex;align-items:center;gap:6px">'+ic('music',14)+(custom.el?'Andere Datei':'Eigene Musik wählen')+'</label>';
 }
+function chipsRow(id,act,list,cur){return '<div class="chips" id="'+id+'" style="margin-top:8px">'+list.map(function(x){return '<button class="chip" data-act="'+act+'" data-v="'+esc(x[0])+'" aria-pressed="'+(String(x[0])===String(cur))+'">'+x[1]+(x[2]!=null?'<span style="opacity:.6;margin-left:6px">'+x[2]+'</span>':'')+'</button>'}).join('')+'</div>'}
+function filmSub(){
+  var md=S.filmMode;
+  if(md==='jahr')return chipsRow('fyears','film-year',yearsList().map(function(y){return [y.n,y.n+'. Lebensjahr',y.c]}),S.filmYear||1);
+  if(md==='gb')return chipsRow('fgb','film-gb',gbList().map(function(n){return [n,n+'. Geburtstag']}),S.filmGb);
+  if(md==='monat')return chipsRow('fmon','film-month',monthsList().map(function(x){return [x.k,monthName(x.k),x.c]}),S.filmMonth);
+  if(md==='thema')return chipsRow('fthema','film-theme',THEMES.map(function(x){return [x[0],x[1],themeItems(x[0]).length]}),S.filmTheme);
+  if(md==='gruss')return chipsRow('fgr','film-gr',[[3,'Letzte 3 Monate'],[6,'Letzte 6 Monate'],[12,'Letztes Jahr']],S.filmGr);
+  return '';
+}
+function filmLede(){
+  var md=S.filmMode,n=F.sc.filter(function(s){return s.m||s.k==='letter'}).length,dur=' Dauer etwa '+mmss(F.total)+' Minuten.';
+  if(md==='tl'){var np=tlPhotos().length;return np<2?'Hier läuft später jedes Monatsfoto kurz hintereinander, so sieht man '+esc(first())+' wachsen. Dafür braucht es mindestens zwei Monatsfotos.':'Alle '+np+' Monatsfotos hintereinander, so sieht man '+esc(first())+' wachsen.'}
+  if(md==='jahr'){var YC=yearsList().filter(function(y){return y.n===(S.filmYear||1)})[0];return YC&&YC.c?yearName(YC.n)+(YC.run?', läuft noch':'')+': die schönsten Momente von '+fmtShort(yearRange(YC.n)[0])+' bis '+(YC.run?'heute':fmtShort(yearRange(YC.n)[1]))+'.'+dur:'In diesem Lebensjahr gibt es noch keine Momente.'}
+  if(md==='hl')return 'Die schönsten Momente in etwa einer Minute: Lieblingsmomente, Meilensteine, Videos und Stimmen. Ideal zum Verschicken.';
+  if(md==='gb')return 'Zum '+S.filmGb+'. Geburtstag: Damals und heute, das Jahr in Bildern, wie '+esc(first())+' gewachsen ist, Brief und Interview. Schön zum Zeigen auf der Feier.'+dur;
+  if(md==='gruss')return 'Ein kurzer Film für Oma, Opa oder Freunde, mit Widmung am Anfang und einem Gruß am Ende. Den Text stellst du unter „Titel, Widmung und Gruß“ ein.'+dur;
+  if(md==='monat')return n?'Alle Momente aus '+monthName(S.filmMonth)+'.'+dur:'In diesem Monat gibt es noch keine Momente.';
+  if(md==='thema')return n?'„'+themeName(S.filmTheme)+'“: '+n+(n===1?' Moment':' Momente')+', erkannt an Titel, Notiz oder Meilenstein.'+dur:'Zu diesem Thema gibt es noch keine Momente. Erkannt wird es an Titel, Notiz oder Meilenstein.';
+  return 'Aus '+(S.mem.length===1?'einem Moment':S.mem.length+' Momenten')+' automatisch zusammengestellt.'+dur;
+}
 function filmHTML(){
-  var sp=F?F.speed:1;
-  F=buildFilm();F.t=0;F.idx=-1;F.playing=false;F.speed=sp;F.last=0;F.raf=0;
-  var tl=S.filmMode==='tl',jr=S.filmMode==='jahr',np=tl?tlPhotos().length:0,YL=yearsList(),YC=jr?YL.filter(function(y){return y.n===(S.filmYear||1)})[0]:null;
-  var chap=F.sc.filter(function(s){return s.k==='chapter'}).map(function(s){return '<button class="chip" data-act="film-seek" data-t="'+s.t0+'" aria-pressed="false">'+s.name+'</button>'}).join('');
+  var sp=F?F.speed:1;filmStop();
+  FCOL=null;F=buildFilm();F.t=0;F.idx=-1;F.playing=false;F.speed=sp;F.last=0;F.raf=0;
+  var md=S.filmMode,tl=md==='tl',fm=fmtOf(),ar=fm[2]+'/'+fm[3];
+  var chap=F.sc.filter(function(s){return s.k==='chapter'}).map(function(s){return '<button class="chip" data-act="film-seek" data-t="'+s.t0+'" aria-pressed="false">'+esc(s.name)+'</button>'}).join('');
   return topHTML()
    +'<h1>Momentitos Film</h1>'
-   +'<div class="chips" style="margin-top:12px"><button class="chip" data-act="film-mode" data-v="leben" aria-pressed="'+(!tl&&!jr)+'">Lebensfilm</button><button class="chip" data-act="film-mode" data-v="jahr" aria-pressed="'+jr+'">Jahresfilm</button><button class="chip" data-act="film-mode" data-v="tl" aria-pressed="'+tl+'">Zeitraffer</button></div>'
-   +(jr?'<div class="chips" id="fyears" style="margin-top:8px">'+YL.map(function(y){return '<button class="chip" data-act="film-year" data-v="'+y.n+'" aria-pressed="'+(y.n===(S.filmYear||1))+'">'+y.n+'. Lebensjahr<span style="opacity:.6;margin-left:6px">'+y.c+'</span></button>'}).join('')+'</div>':'')
-   +'<p class="lede">'+(jr?(YC&&YC.c?yearName(YC.n)+(YC.run?', läuft noch':'')+': die schönsten Momente von '+fmtShort(yearRange(YC.n)[0])+' bis '+(YC.run?'heute':fmtShort(yearRange(YC.n)[1]))+'.':'In diesem Lebensjahr gibt es noch keine Momente.'):tl?(np<2?'Hier läuft später jedes Monatsfoto kurz hintereinander, so sieht man '+esc(first())+' wachsen. Dafür braucht es mindestens zwei Monatsfotos.':'Alle '+np+' Monatsfotos hintereinander, so sieht man '+esc(first())+' wachsen.'):'Aus '+(S.mem.length===1?'einem Moment':S.mem.length+' Momenten')+' automatisch zusammengestellt.')+'</p>'
-   +'<div class="stage" id="stage" data-state="idle"><div class="fp" id="fp"></div><div id="scene"></div>'
+   +chipsRow('fmodes','film-mode',FMODES,md)
+   +filmSub()
+   +'<p class="lede">'+filmLede()+'</p>'
+   +'<div class="stage" id="stage" data-state="idle" style="aspect-ratio:'+ar+';max-width:min(100%,calc(74vh*'+fm[2]+'/'+fm[3]+'));margin-left:auto;margin-right:auto"><canvas id="fcv" aria-label="Film"></canvas><div class="fp" id="fp"></div>'
    +'<button class="bigplay" id="bigplay" data-act="film-toggle"><span>'+ic('play',30)+'</span><b id="bigtxt">Film starten</b></button></div>'
    +'<div class="ctrl"><button class="pbtn" id="fbtn" data-act="film-toggle" aria-label="Abspielen">'+ic('play',24)+'</button>'
    +'<div class="scrub"><input type="range" id="fscrub" min="0" max="'+F.total+'" step="50" value="0" aria-label="Position im Film"><div class="tl"><span id="ftime">0:00</span><span>'+mmss(F.total)+'</span></div></div></div>'
    +'<div class="opts"><button class="ghost" id="fspeed" data-act="film-speed">Tempo '+F.speed+'×</button><button class="ghost" data-act="film-seek" data-t="0">'+ic('redo',16)+'Von vorn</button><button class="ghost main" data-act="export">'+ic('down',16)+'Als Video speichern</button></div>'
+   +(tl||md==='hl'?'':'<p class="label">Länge</p>'+chipsRow('flen','film-len',FLENS,lenFor(md)))
+   +'<p class="label">Format</p>'+chipsRow('ffmt','film-fmt',FFMTS,fm[0])
+   +(tl?'':'<p class="label">Selbst gestalten</p><div class="opts" style="margin-top:4px"><button class="ghost" data-act="fset-open">'+ic('pen',16)+'Titel, Widmung und Gruß</button><button class="ghost" data-act="fsel-open">'+ic('heart',16)+'Momente auswählen</button></div>')
    +'<p class="label">Musik</p><div class="chips" id="fmusic" style="flex-wrap:wrap">'+musicChips()+'</div><input class="vh" type="file" id="m-file" accept="audio/*">'
-   +(tl?'':'<p class="label">Kapitel</p><div class="chips" id="fchap">'+chap+'</div>')
-   +'<p class="note">„Als Video speichern“ nimmt den Film direkt in deinem Browser auf und lädt ihn als Videodatei herunter. Das dauert so lange wie der Film (bei Tempo 2× halb so lange). Lass das Fenster dabei offen und im Vordergrund.</p>';
+   +(tl||!chap?'':'<p class="label">Kapitel</p><div class="chips" id="fchap">'+chap+'</div>')
+   +'<p class="note">Videos und Sprachnachrichten laufen im Film mit Ton, die Musik wird dabei leiser. Notizen erscheinen als Untertitel. „Als Video speichern“ nimmt den Film direkt in deinem Browser auf und lädt ihn herunter, mit Musik, Videos und Stimmen. Das dauert so lange wie der Film (bei Tempo 2× halb so lange). Lass das Fenster dabei offen und im Vordergrund.</p>';
 }
-function filmMount(){F.idx=-1;filmUpdate();filmCtrl()}
+function filmMount(){
+  F.idx=-1;filmUpdate();filmCtrl();
+  try{if(document.fonts)Promise.all([document.fonts.load('700 40px "Bricolage Grotesque"'),document.fonts.load('400 20px Figtree'),document.fonts.load('600 20px Figtree'),document.fonts.load('italic 20px Figtree')]).then(function(){if(F&&!F.playing)filmDraw()})}catch(e){}
+}
 function filmUpdate(){
-  if(!F||!$('scene'))return;
-  var i=0;for(var k=0;k<F.sc.length;k++){if(F.sc[k].t0<=F.t)i=k;else break}
+  if(!F||!$('fcv'))return;
+  var i=scIdx(F.t);
   if(i!==F.idx){
-    F.idx=i;$('scene').innerHTML=sceneHTML(F.sc[i]);
+    F.idx=i;
+    for(var q=i;q<Math.min(F.sc.length,i+5);q++)sImgs(F.sc[q]).forEach(function(x){gimg(x[0],x[1])});
     var cur=-1;for(var j=0;j<=i;j++)if(F.sc[j].k==='chapter')cur=F.sc[j].t0;
     var cs=document.querySelectorAll('#fchap .chip');for(var c=0;c<cs.length;c++)cs[c].setAttribute('aria-pressed',+cs[c].getAttribute('data-t')===cur);
   }
+  filmDraw();
   $('fp').style.width=(F.t/F.total*100)+'%';$('ftime').textContent=mmss(F.t);
   var r=$('fscrub');if(r&&document.activeElement!==r)r.value=F.t;
 }
 function filmCtrl(){
-  var st=$('stage');if(!st)return;
+  var st=$('stage');if(!st||!F)return;
   var ended=F.t>=F.total&&!F.playing,idle=F.t===0&&!F.playing;
   st.setAttribute('data-state',F.playing?'play':(ended?'ended':(idle?'idle':'pause')));
   st.classList.toggle('paused',!F.playing);
@@ -993,111 +1485,57 @@ function filmCtrl(){
 function filmTick(ts){
   if(!F||!F.playing)return;
   var dt=Math.min(ts-F.last,80);F.last=ts;
-  F.t=Math.min(F.t+dt*F.speed,F.total);filmUpdate();
-  if(F.t>=F.total){F.playing=false;musicStop();filmCtrl();return}
+  filmAdvance(dt);syncMedia(F.t,true);filmUpdate();
+  if(F.t>=F.total){F.playing=false;syncMedia(F.t,false);musicStop();filmCtrl();return}
   F.raf=requestAnimationFrame(filmTick);
 }
 function filmToggle(){
   if(!F)return;
   if(F.playing){filmStop();filmCtrl();return}
   if(F.t>=F.total){F.t=0;F.idx=-1}
-  F.playing=true;F.last=performance.now();F.raf=requestAnimationFrame(filmTick);
+  ensureAC();mpInit();
+  F.playing=true;F.last=performance.now();
+  syncMedia(F.t,true);
+  /* Abspieler im Moment des Tippens einmal freischalten (nötig auf iPhone und iPad) */
+  mpAll().forEach(function(e){if(e._src&&e.paused&&!e._ok){e._ok=1;var pp=e.play();if(pp&&pp.then)pp.then(function(){if(F&&mpEl(F.sc[scIdx(F.t)])!==e)e.pause()}).catch(function(){})}});
+  F.raf=requestAnimationFrame(filmTick);
   musicStart(F.t===0);filmUpdate();filmCtrl();
 }
-function filmStop(){if(F){F.playing=false;cancelAnimationFrame(F.raf)}musicStop()}
-function filmSeek(t){if(!F)return;F.t=Math.max(0,Math.min(+t,F.total));F.idx=-1;filmUpdate();filmCtrl()}
+function filmStop(){if(F){F.playing=false;cancelAnimationFrame(F.raf);syncMedia(F.t,false)}musicStop()}
+function filmSeek(t){if(!F)return;F.t=Math.max(0,Math.min(+t,F.total));F.idx=-1;syncMedia(F.t,F.playing);filmUpdate();filmCtrl()}
+
+/* ---------- Selbst gestalten: Titel, Widmung, Gruß, Titelbild ---------- */
+function fsetHTML(){
+  var fs=FS(),cur=S.fsPic!=null?S.fsPic:(fs.pic||''),ph=[];
+  S.mem.slice().sort(function(a,b){return b.date-a.date}).forEach(function(m){picsOf(m).forEach(function(p){if(p.img&&ph.length<60)ph.push(p)})});
+  return '<div class="grab"></div><div class="sh-head"><h2>Titel, Widmung und Gruß</h2><button class="icon-btn" data-act="close" aria-label="Schließen">'+ic('x',18)+'</button></div>'
+   +'<p class="small" style="margin:0">Gilt für alle Filme von '+esc(first())+'. Leere Felder lassen den Film wie gewohnt.</p>'
+   +'<label class="fl" for="fs-title">Titel <span class="opt">(statt „'+esc(first())+'“)</span></label><input class="fld" id="fs-title" maxlength="40" value="'+esc(fs.title||'')+'" placeholder="'+esc(first())+'">'
+   +'<label class="fl" for="fs-wid">Widmung am Anfang <span class="opt">(optional)</span></label><textarea class="fld" id="fs-wid" maxlength="180" placeholder="z. B. Für Oma Gisela und Opa Heinz, frohe Weihnachten!">'+esc(fs.wid||'')+'</textarea>'
+   +'<label class="fl" for="fs-gr">Gruß am Ende <span class="opt">(optional)</span></label><textarea class="fld" id="fs-gr" maxlength="180" placeholder="z. B. Wir haben dich lieb!">'+esc(fs.gruss||'')+'</textarea>'
+   +'<p class="fl">Titelbild <span class="opt">(ohne Auswahl: der neueste Lieblingsmoment)</span></p>'
+   +'<div class="fpics"><button data-act="fs-pic" data-v="" aria-pressed="'+(!cur)+'" class="fnone">Automatisch</button>'
+   +ph.map(function(p){return '<button data-act="fs-pic" data-v="'+esc(p.pid)+'" aria-pressed="'+(String(p.pid)===String(cur))+'"><img src="'+esc(p.img)+'" alt="" loading="lazy"></button>'}).join('')+'</div>'
+   +'<div class="btns" style="margin-top:18px"><button class="ghost main" data-act="fs-save">Speichern</button></div>';
+}
+function fselHTML(){
+  var list=S.mem.slice().sort(function(a,b){return b.date-a.date}),nf=list.filter(function(m){return m.fav}).length,no=list.filter(function(m){return m.nofilm}).length;
+  return '<div class="grab"></div><div class="sh-head"><h2>Momente auswählen</h2><button class="icon-btn" data-act="close" aria-label="Schließen">'+ic('x',18)+'</button></div>'
+   +'<p class="small" style="margin:0 0 6px">'+ic('heart',14)+' Lieblingsmomente kommen in jedem Film vor, auch in kurzen und in den Highlights. '+ic('check',14)+' Ohne Haken erscheint ein Moment in keinem Film.</p>'
+   +'<p class="tag" id="fsel-sum">'+nf+' Lieblingsmomente · '+no+' ausgeblendet</p>'
+   +list.map(function(m){return '<div class="fsel'+(m.nofilm?' off':'')+'" id="fsel-'+m.id+'"><div class="fth">'+cover(m,'sm')+'</div><div class="ft"><h3>'+esc(m.title)+'</h3><p class="meta">'+fmtShort(m.date)+' · '+typeName(m.type)+'</p></div>'
+     +'<button class="tg fav" data-act="fsel-fav" data-id="'+m.id+'" aria-pressed="'+!!m.fav+'" aria-label="Lieblingsmoment">'+ic('heart',18)+'</button>'
+     +'<button class="tg" data-act="fsel-in" data-id="'+m.id+'" aria-pressed="'+!m.nofilm+'" aria-label="Im Film zeigen">'+ic('check',18)+'</button></div>'}).join('')
+   +'<div class="btns" style="margin-top:16px"><button class="ghost main" data-act="close">Fertig</button></div>';
+}
+function fselSum(){var e=$('fsel-sum');if(e)e.textContent=S.mem.filter(function(m){return m.fav}).length+' Lieblingsmomente · '+S.mem.filter(function(m){return m.nofilm}).length+' ausgeblendet'}
 
 /* ---------- Film als Videodatei (Canvas + MediaRecorder) ---------- */
 var X=null;
-var FD="'Bricolage Grotesque','Segoe UI',sans-serif",FB="'Figtree','Segoe UI',sans-serif";
 function pickMime(){
   var c=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1,mp4a','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
   for(var i=0;i<c.length;i++)if(MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(c[i]))return c[i];
   return '';
-}
-function wrap(ctx,text,maxW){
-  var words=String(text).split(' '),lines=[],cur='';
-  words.forEach(function(w){var t=cur?cur+' '+w:w;if(ctx.measureText(t).width>maxW&&cur){lines.push(cur);cur=w}else cur=t});
-  if(cur)lines.push(cur);return lines;
-}
-function setLS(ctx,px){if('letterSpacing' in ctx)ctx.letterSpacing=px+'px'}
-function textBlock(ctx,W,H,items,alpha){
-  var pad=W*.08,maxW=W-2*pad,h=0;
-  items.forEach(function(it){ctx.font=it.font;setLS(ctx,it.ls||0);it.lines=wrap(ctx,it.upper?it.text.toUpperCase():it.text,maxW);h+=it.gap+it.lines.length*it.lh});
-  var y=(H-h)/2;
-  ctx.globalAlpha=alpha;ctx.textBaseline='alphabetic';ctx.textAlign='left';
-  items.forEach(function(it){y+=it.gap;ctx.font=it.font;setLS(ctx,it.ls||0);ctx.fillStyle=it.color;
-    it.lines.forEach(function(l){y+=it.lh;ctx.fillText(l,pad,y-it.lh*.2)})});
-  setLS(ctx,0);ctx.globalAlpha=1;
-}
-function rrect(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
-function drawCoverCanvas(ctx,W,H,m,img){
-  if(img&&img.naturalWidth){
-    var s=Math.max(W/img.naturalWidth,H/img.naturalHeight),w=img.naturalWidth*s,h=img.naturalHeight*s;
-    ctx.drawImage(img,(W-w)/2,(H-h)/2,w,h);return;
-  }
-  var hue=coverHue(m);
-  ctx.fillStyle='hsl('+hue+',34%,23%)';ctx.fillRect(0,0,W,H);
-  var d=W*.8,cx=W-(coverAx(m)/100)*W-d/2,cy=-.28*H+d/2;
-  ctx.fillStyle='hsl('+hue+',34%,30%)';ctx.beginPath();ctx.arc(cx,cy,d/2,0,Math.PI*2);ctx.fill();
-  var ca=coverAge(m.date),big=ca[0],lab=ca[1];
-  var fs=W*.4;ctx.fillStyle='#F1EEFF';ctx.textAlign='left';ctx.textBaseline='top';
-  ctx.font='700 '+fs+'px '+FD;setLS(ctx,-fs*.04);ctx.fillText(String(big),W*.08,H*.09);
-  ctx.font='600 '+(W*.04)+'px '+FB;setLS(ctx,W*.04*.08);ctx.globalAlpha=.75;ctx.fillText(lab.toUpperCase(),W*.08,H*.09+fs*.9+W*.012);
-  ctx.globalAlpha=1;setLS(ctx,0);
-}
-function drawFrame(ctx,W,H,t,imgs){
-  var i=0;for(var k=0;k<F.sc.length;k++){if(F.sc[k].t0<=t)i=k;else break}
-  var s=F.sc[i],local=t-s.t0,p=Math.min(local/s.d,1),alpha=s.k==='tl'?1:Math.min(1,local/(450*F.speed));
-  ctx.fillStyle='#12142A';ctx.fillRect(0,0,W,H);
-  var u=W/400;
-  if(s.k==='tl'){
-    drawCoverCanvas(ctx,W,H,s.m,imgs[s.m.id]);
-    var g2=ctx.createLinearGradient(0,H*.7,0,H);g2.addColorStop(0,'rgba(10,11,25,0)');g2.addColorStop(1,'rgba(10,11,25,.85)');ctx.fillStyle=g2;ctx.fillRect(0,H*.7,W,H*.3);
-    ctx.textAlign='left';ctx.textBaseline='alphabetic';ctx.fillStyle='#fff';ctx.font='700 '+(28.8*u)+'px '+FD;setLS(ctx,-.86*u);ctx.fillText(s.n===0?'Geburt':ageLabelM(s.n),22*u,H-46*u);setLS(ctx,0);
-    ctx.font=(14.4*u)+'px '+FB;ctx.fillStyle='#D5D6EA';ctx.fillText(fmtShort(s.m.date),22*u,H-24*u);
-  }else if(s.k==='mem'){
-    var m=s.m,sc=1+.09*(1-Math.pow(1-p,2));
-    ctx.save();ctx.globalAlpha=alpha;ctx.translate(W/2,H/2);ctx.scale(sc,sc);ctx.translate(-W/2,-H/2);
-    drawCoverCanvas(ctx,W,H,m,imgs[m.id]);ctx.restore();
-    ctx.globalAlpha=alpha;
-    var g=ctx.createLinearGradient(0,H*.55,0,H);g.addColorStop(0,'rgba(10,11,25,0)');g.addColorStop(1,'rgba(10,11,25,.9)');ctx.fillStyle=g;ctx.fillRect(0,H*.55,W,H*.45);
-    var pad=22*u,y=H-24*u;ctx.textAlign='left';ctx.textBaseline='alphabetic';
-    ctx.font=(14.4*u)+'px '+FB;ctx.fillStyle='#D5D6EA';ctx.fillText(fmtShort(m.date)+' · '+ageText(m.date),pad,y);
-    ctx.font='700 '+(28.8*u)+'px '+FD;setLS(ctx,-.86*u);ctx.fillStyle='#fff';
-    var tl=wrap(ctx,m.title,W-2*pad);y-=26*u;
-    for(var j=tl.length-1;j>=0;j--){ctx.fillText(tl[j],pad,y);y-=30*u}
-    setLS(ctx,0);
-    if(m.ms){ctx.font='600 '+(12.5*u)+'px '+FB;var lab='★  Meilenstein',w=ctx.measureText(lab).width+22*u,ph=24*u;
-      rrect(ctx,pad,y-ph+4*u,w,ph,ph/2);ctx.fillStyle=cssVar('--mint','#6FD3AE');ctx.fill();ctx.fillStyle=cssVar('--mint-ink','#0F3D2D');ctx.fillText(lab,pad+11*u,y-3.5*u)}
-    ctx.globalAlpha=1;
-  }else{
-    var it;
-    var eb={font:'600 '+(12*u)+'px '+FB,ls:1.7*u,color:cssVar('--mint-pale','#A8E8D0'),lh:16*u,gap:0,upper:true};
-    var h2={font:'700 '+(58*u)+'px '+FD,ls:-2.3*u,color:'#F4F2FF',lh:55*u,gap:10*u};
-    var ld={font:(18.4*u)+'px '+FB,color:'#F4F2FF',lh:26*u,gap:10*u};
-    var sb={font:(15*u)+'px '+FB,color:'#B9BAD6',lh:22*u,gap:6*u};
-    function mk(o,txt){var c={};for(var q in o)c[q]=o[q];c.text=txt;return c}
-    if(s.k==='txt')it=[mk(eb,s.eb),mk(h2,s.h2)].concat(s.lead?[mk(ld,s.lead)]:[]).concat(s.sub?[mk(sb,s.sub)]:[]);
-    else if(s.k==='tltitle')it=[mk(eb,'Aufwachsen im Zeitraffer'),mk(h2,first()),mk(ld,s.n+' Monatsfotos'),mk(sb,fmtDate(BIRTH)+' bis '+fmtDate(TODAY))];
-    else if(s.k==='tlend')it=[mk(eb,'Abspann'),mk(h2,ageText(TODAY))].concat(growthLine()?[mk(ld,growthLine())]:[]).concat([mk(sb,'Jeder Moment zählt.')]);
-    else if(s.k==='title')it=[mk(eb,'Momentitos Film'),mk(h2,first()),mk(ld,filmLead()),mk(sb,fmtDate(BIRTH)+' bis '+fmtDate(TODAY))];
-    else if(s.k==='chapter')it=[mk(eb,s.range),mk(h2,s.name),mk(sb,s.n+' '+(s.n===1?'Moment':'Momente'))];
-    else if(s.k==='letter'){var qt={font:'700 '+(22*u)+'px '+FD,color:'#F4F2FF',lh:29*u,gap:14*u};
-      it=[mk(eb,'Brief zum '+s.y+'. Geburtstag'),mk(qt,s.L.text?'„'+excerpt(s.L.text,260)+'“':'Eine Sprachnachricht'+(s.L.dur?' · '+mmss(s.L.dur*1000):'')),mk(sb,'Von '+(s.L.from||'Mama und Papa'))]}
-    else if(s.k==='iv'){it=[mk(eb,'Mini-Interview mit '+yrs(s.y))];
-      var shown=Math.min(s.pairs.length,1+Math.floor(local/1200));
-      s.pairs.forEach(function(pq,qi){var a=qi<shown?1:0;it.push({font:(14*u)+'px '+FB,color:a?'#B9BAD6':'rgba(0,0,0,0)',lh:20*u,gap:16*u,text:pq[0]});it.push({font:'600 '+(20*u)+'px '+FB,color:a?'#F4F2FF':'rgba(0,0,0,0)',lh:27*u,gap:2*u,text:pq[1]})})}
-    else if(s.k==='montage'){
-      textBlock(ctx,W,H*.42,[mk(eb,'Monatsfotos'),mk({font:'700 '+(34*u)+'px '+FD,ls:-1.2*u,color:'#F4F2FF',lh:36*u,gap:8*u},'Das erste Jahr in '+s.items.length+' Fotos')],alpha);
-      var pad=W*.08,gap=8*u,cs=(W-2*pad-3*gap)/4,shownM=Math.floor(Math.max(0,local-800)/450)+1;
-      s.items.forEach(function(m,mi){if(mi>=shownM)return;var cx=pad+(mi%4)*(cs+gap),cy=H*.36+Math.floor(mi/4)*(cs+gap);
-        ctx.save();rrect(ctx,cx,cy,cs,cs,12*u);ctx.clip();ctx.translate(cx,cy);ctx.scale(cs/W,cs/H);drawCoverCanvas(ctx,W,H,m,imgs[m.id]);ctx.restore()});
-      it=null}
-    else it=[mk(eb,'Abspann'),mk(h2,S.mem.length+(S.mem.length===1?' Moment':' Momente')),mk(ld,doneCount()+(doneCount()===1?' Meilenstein in ':' Meilensteine in ')+ageText(TODAY))].concat(growthLine()?[mk(sb,growthLine())]:[]).concat([mk(sb,'Jeder Moment zählt.')]);
-    if(it)textBlock(ctx,W,H,it,alpha);
-  }
-  ctx.fillStyle=cssVar('--mint','#6FD3AE');ctx.fillRect(0,0,W*t/F.total,4*u);
 }
 function loadImg(src){return new Promise(function(res){var im=new Image();im.onload=function(){res(im)};im.onerror=function(){res(null)};im.src=src})}
 function exportSheet(){
@@ -1106,29 +1544,36 @@ function exportSheet(){
    +'<progress id="xprog" max="100" value="0"></progress><p class="small" id="xpct">0 %</p>'
    +'<div class="btns" id="xbtns"><button class="ghost" data-act="export-cancel">Abbrechen</button></div>';
 }
+function exportName(ext){
+  var md=F.mode,fm=fmtOf(),pre={tl:'Momentitos_Zeitraffer_',jahr:'Momentitos_Jahresfilm_'+F.year+'_',hl:'Momentitos_Highlights_',gb:'Momentitos_Geburtstag_'+F.year+'_',monat:'Momentitos_Monat_'+F.key+'_',thema:'Momentitos_Thema_'+F.key+'_',gruss:'Momentitos_Gruss_'}[md]||'Momentitos_Film_';
+  return pre+first().replace(/[^\wäöüÄÖÜß-]+/g,'_')+'_'+iso(TODAY)+(fm[0]==='916'?'_Story':fm[0]==='11'?'_Quadrat':'')+'.'+ext;
+}
 async function exportFilm(){
   if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){toast('Dieser Browser kann keine Videos aufnehmen. Bitte Chrome, Edge oder Firefox nutzen.');return}
   filmStop();filmCtrl();
-  var W=720,H=900,cv=document.createElement('canvas');cv.width=W;cv.height=H;var ctx=cv.getContext('2d');
+  var fm=fmtOf(),W=fm[2],H=fm[3],cv=document.createElement('canvas');cv.width=W;cv.height=H;var ctx=cv.getContext('2d');
   X={cancel:false,raf:0,rec:null};
   openSheet(exportSheet());
-  try{if(document.fonts){await Promise.all([document.fonts.load('700 40px "Bricolage Grotesque"'),document.fonts.load('400 20px Figtree'),document.fonts.load('600 20px Figtree')])}}catch(e){}
-  var imgs={};
-  for(var i=0;i<F.sc.length;i++){var s=F.sc[i];if((s.k==='mem'||s.k==='tl')&&s.m.img&&!imgs[s.m.id])imgs[s.m.id]=await loadImg(s.m.img);if(s.k==='montage')for(var mi=0;mi<s.items.length;mi++)if(s.items[mi].img&&!imgs[s.items[mi].id])imgs[s.items[mi].id]=await loadImg(s.items[mi].img)}
+  ensureAC();mpInit();
+  try{if(document.fonts){await Promise.all([document.fonts.load('700 40px "Bricolage Grotesque"'),document.fonts.load('400 20px Figtree'),document.fonts.load('600 20px Figtree'),document.fonts.load('italic 20px Figtree')])}}catch(e){}
+  var keys=[];F.sc.forEach(function(s){keys=keys.concat(sImgs(s))});
+  await Promise.all(keys.map(function(k){return imgReady(k[0],k[1])}));
   if(!X||X.cancel)return;
-  drawFrame(ctx,W,H,0,imgs);
+  F.t=0;F.idx=-1;syncMedia(0,false);
+  drawFrame(ctx,W,H,0,true,false);
   var stream=cv.captureStream(30),dest=null;
-  if(S.music!=='aus'&&ensureAC()){try{dest=AC.createMediaStreamDestination();BUS.connect(dest);dest.stream.getAudioTracks().forEach(function(tr){stream.addTrack(tr)})}catch(e){dest=null}}
+  if(AC){try{dest=AC.createMediaStreamDestination();BUS.connect(dest);dest.stream.getAudioTracks().forEach(function(tr){stream.addTrack(tr)})}catch(e){dest=null}}
   var mime=pickMime(),rec;
-  try{rec=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:5000000}:{videoBitsPerSecond:5000000})}catch(e){rec=new MediaRecorder(stream)}
+  try{rec=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:6000000}:{videoBitsPerSecond:6000000})}catch(e){rec=new MediaRecorder(stream)}
   X.rec=rec;var chunks=[];
   rec.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data)};
   rec.onstop=function(){
-    musicStop();if(dest)try{BUS.disconnect(dest)}catch(e){}
+    musicStop();syncMedia(F.t,false);if(dest)try{BUS.disconnect(dest)}catch(e){}
     stream.getTracks().forEach(function(tr){if(tr.kind==='video')tr.stop()});
+    F.t=0;F.idx=-1;filmUpdate();filmCtrl();
     if(!X||X.cancel){X=null;return}
     var type=(rec.mimeType||mime||'video/webm').split(';')[0],ext=type.indexOf('mp4')>=0?'mp4':'webm';
-    var blob=new Blob(chunks,{type:type}),name=(F.mode==='tl'?'Momentitos_Zeitraffer_':(F.mode==='jahr'?'Momentitos_Jahresfilm_'+F.year+'_':'Momentitos_Film_'))+first().replace(/[^\wäöüÄÖÜß-]+/g,'_')+'_'+iso(TODAY)+'.'+ext;
+    var blob=new Blob(chunks,{type:type}),name=exportName(ext);
     download(blob,name);X=null;
     $('xmsg').innerHTML='Fertig. Die Datei <b>'+esc(name)+'</b> ('+(blob.size/1048576).toLocaleString('de-DE',{maximumFractionDigits:1})+' MB) liegt in deinem Download-Ordner.'+(ext==='webm'?' WebM-Dateien spielen Chrome, Edge, Firefox und VLC ab.':'');
     $('xprog').value=100;$('xpct').textContent='100 %';
@@ -1136,20 +1581,21 @@ async function exportFilm(){
   };
   rec.start(1000);
   musicStart(true);
-  var t0=performance.now();
+  var last=performance.now();
   (function frame(){
     if(!X||X.cancel)return;
-    var t=Math.min((performance.now()-t0)*F.speed,F.total);
-    drawFrame(ctx,W,H,t,imgs);
-    var pc=Math.floor(t/F.total*100);$('xprog').value=pc;$('xpct').textContent=pc+' %';
-    if(t>=F.total){setTimeout(function(){if(rec.state!=='inactive')rec.stop()},400);return}
+    var now=performance.now(),dt=Math.min(now-last,100);last=now;
+    filmAdvance(dt);syncMedia(F.t,true);
+    drawFrame(ctx,W,H,F.t,true,true);
+    var pc=Math.floor(F.t/F.total*100);$('xprog').value=pc;$('xpct').textContent=pc+' %';
+    if(F.t>=F.total){syncMedia(F.t,false);setTimeout(function(){if(rec.state!=='inactive')rec.stop()},400);return}
     X.raf=requestAnimationFrame(frame);
   })();
 }
 function exportCancel(){
   if(!X)return;X.cancel=true;cancelAnimationFrame(X.raf);
   try{if(X.rec&&X.rec.state!=='inactive')X.rec.stop()}catch(e){}
-  musicStop();
+  musicStop();syncMedia(F?F.t:0,false);
 }
 
 /* ---------- Rituale: Briefe, Mini-Interview, Messungen, Monats- und Geburtstagsfotos ---------- */
@@ -1228,6 +1674,7 @@ function dueItems(){
     var miss=[];if(!lettersOf(y,r).length)miss.push('Brief');if(!r.interviews[y])miss.push('Interview');if(!ritMem('geb-'+y))miss.push('Foto');
     if(miss.length&&dn>60)out.push({t:'Zum '+y+'. Geburtstag fehlt noch',s:miss.join(', ')+'. Lässt sich nachtragen.',act:'rit-year',v:String(y),since:bday(y)});
   }
+  if(y>=1){var gd=Math.round((TODAY-bday(y))/DAY);if(gd>=0&&gd<=30)out.push({t:'Der Film zum '+y+'. Geburtstag ist fertig',s:'Damals und heute, das Jahr in Bildern, Brief und Interview',act:'film-gb',v:String(y),soon:true})}
   var last=r.measures.slice().sort(function(a,b){return a.date<b.date?1:-1})[0],ld=last?parseISO(last.date):null,gap=ld?Math.round((TODAY-ld)/DAY):999;
   var every=mo<12?60:(mo<36?120:365);
   if(gap>=every)out.push({t:'Größe und Gewicht messen',s:ld?'Letzte Messung vor '+days(gap):'Noch keine Messung eingetragen',act:'msr-open',v:'',since:new Date((ld?+ld:+BIRTH)+every*DAY)});
@@ -1324,7 +1771,7 @@ function ritHTML(){
   var due=dueItems();
   if(due.length){
     out+='<h2 class="h2">Als Nächstes</h2>';
-    due.forEach(function(d){out+='<div class="ms"><span class="mk"'+(d.soon?'':' style="background:var(--accent-soft);color:var(--accent)"')+'>'+ic(d.soon?'clock':'bell',18)+'</span><div><h3>'+esc(d.t)+'</h3><p class="meta">'+esc(d.s)+'</p></div>'+(d.act?'<button class="mini" data-act="'+d.act+'" data-v="'+d.v+'">'+(d.act==='rit-year'?'Ansehen':'Los')+'</button>':'<span></span>')+'</div>'});
+    due.forEach(function(d){out+='<div class="ms"><span class="mk"'+(d.soon?'':' style="background:var(--accent-soft);color:var(--accent)"')+'>'+ic(d.soon?'clock':'bell',18)+'</span><div><h3>'+esc(d.t)+'</h3><p class="meta">'+esc(d.s)+'</p></div>'+(d.act?'<button class="mini" data-act="'+d.act+'" data-v="'+d.v+'">'+(d.act==='rit-year'||d.act==='film-gb'?'Ansehen':'Los')+'</button>':'<span></span>')+'</div>'});
   }
   out+='<button class="ghost" style="margin-top:8px" data-act="ics">'+ic('calendar',16)+'Erinnerungen in meinen Kalender</button>';
   /* Geburtstag */
@@ -1360,7 +1807,7 @@ function ritHTML(){
   out+='<button class="ghost" style="margin-top:10px" data-act="film-tl">'+ic('film',16)+'Aufwachsen im Zeitraffer ansehen</button>';
   var gs='';for(var g=1;g<=my;g++)gs+=slotHTML('geb-'+g,g+'. Geburtstag');
   out+='<h2 class="h2">Geburtstagsfotos</h2><div class="slots">'+gs+'</div>';
-  out+='<p class="note">Briefe, Interviews, Monatsfotos und das Größenwachstum erscheinen automatisch im Momentitos Film.</p>';
+  out+='<p class="note">Briefe (auch gesprochene), Interviews, Monatsfotos und das Größenwachstum erscheinen automatisch im Momentitos Film.</p>';
   return out;
 }
 
@@ -1652,6 +2099,7 @@ function render(){
 function setTab(t){if(t!=='profile')S.pfEdit=false;S.tab=t;render();window.scrollTo(0,0)}
 function openSheet(html){$('sheet').innerHTML=html;$('sheet').hidden=false;$('scrim').hidden=false;document.body.classList.add('lock');var f=$('sheet').querySelector('[data-focus]');if(f)f.focus()}
 function closeSheet(){
+  if(S.filmDirty){S.filmDirty=false;if(S.tab==='film')setTimeout(render,0)}
   if(PWQ){var pq=PWQ;PWQ=null;pq(null)}
   var o=document.querySelectorAll('.tour-hl');for(var q=0;q<o.length;q++)o[q].classList.remove('tour-hl');
   $('scrim').classList.remove('light');$('sheet').classList.remove('tourmode');document.body.classList.remove('touring');
@@ -1679,9 +2127,11 @@ function detailHTML(m){
   return '<div class="grab"></div><div class="sh-head"><span class="tag">'+fmtDate(m.date)+'</span><button class="icon-btn" data-act="close" aria-label="Schließen">'+ic('x',18)+'</button></div>'
    +'<div class="det">'+media+'<h2>'+esc(m.title)+'</h2><p class="meta">'+ageText(m.date)+(preDays(m.date)>0?'':' alt')+'</p>'
    +(m.note?'<p class="nt">'+esc(m.note)+'</p>':'')
-   +'<div class="pills"><span class="pill n">'+ic(typeIcon(m.type),14)+typeName(m.type)+'</span>'+(ms?'<span class="pill">'+ic('star',14)+'Meilenstein: '+esc(ms.label)+'</span>':'')+(m.rit?'<span class="pill">'+ic('repeat',14)+esc(ritLabel(m.rit))+'</span>':'')+'</div>'
+   +'<div class="pills"><span class="pill n">'+ic(typeIcon(m.type),14)+typeName(m.type)+'</span>'+(ms?'<span class="pill">'+ic('star',14)+'Meilenstein: '+esc(ms.label)+'</span>':'')+(m.rit?'<span class="pill">'+ic('repeat',14)+esc(ritLabel(m.rit))+'</span>':'')+(m.fav?'<span class="pill">'+ic('heart',14)+'Lieblingsmoment</span>':'')+(m.nofilm?'<span class="pill n">Nicht im Film</span>':'')+'</div>'
  +orderHTML(m)
    +'<div class="btns" style="margin-top:18px"><button class="ghost main" data-act="mem-edit" data-id="'+esc(m.id)+'">Bearbeiten</button>'
+   +'<button class="ghost" data-act="mem-fav" data-id="'+esc(m.id)+'">'+ic('heart',16)+(m.fav?'Kein Lieblingsmoment mehr':'Lieblingsmoment')+'</button>'
+   +'<button class="ghost" data-act="mem-film" data-id="'+esc(m.id)+'">'+ic('film',16)+(m.nofilm?'Wieder im Film zeigen':'Nicht im Film zeigen')+'</button>'
    +(m.type==='f'&&m.img?'<button class="ghost" data-act="photo-dl" data-id="'+esc(m.id)+'">'+ic('down',16)+'Foto speichern</button>':'')
    +(m.auto?'<button class="ghost" data-act="ms-undo" data-id="'+esc(m.id)+'">Meilenstein zurücknehmen</button>':'')
    +'<button class="ghost warn" data-act="mem-del" data-id="'+esc(m.id)+'" data-confirm="Wirklich löschen?">'+ic('trash',16)+'Moment löschen</button></div></div>';
@@ -2258,6 +2708,20 @@ document.addEventListener('click',function(e){
   else if(a==='tooth-photo'){var tid=S.tooth,tdd=(R().teeth[tid]||{}).date;closeSheet();var noZ=teethOf().length===1&&!memOf('zahn');S.add=newAdd('f','',noZ?'zahn':'');S.add.ideaT=noZ?'':'Neuer Zahn: '+TT[+tid.split('-')[2]][0];if(tdd)S.add.toothDate=tdd;openSheet(addHTML());if(tdd){var ad=$('a-date');if(ad){ad.value=tdd;S.add.dateTouched=true}}}
   else if(a==='idea-qx'){var iq=$('idea-q');if(iq){iq.value='';ideaSearchRun();iq.focus()}}
   else if(a==='film-year'){S.filmYear=+b.getAttribute('data-v');render()}
+  else if(a==='film-gb'){S.filmGb=+b.getAttribute('data-v');if(S.tab!=='film'){S.filmMode='gb';setTab('film')}else render()}
+  else if(a==='film-month'){S.filmMonth=b.getAttribute('data-v');render()}
+  else if(a==='film-theme'){S.filmTheme=b.getAttribute('data-v');render()}
+  else if(a==='film-gr'){S.filmGr=+b.getAttribute('data-v');render()}
+  else if(a==='film-len'){var ls={},ol=FS().lens||{};for(var lk in ol)ls[lk]=ol[lk];ls[S.filmMode]=b.getAttribute('data-v');setFS({lens:ls});render()}
+  else if(a==='film-fmt'){setFS({fmt:b.getAttribute('data-v')});render()}
+  else if(a==='fset-open'){S.fsPic=null;openSheet(fsetHTML())}
+  else if(a==='fs-pic'){S.fsPic=b.getAttribute('data-v');var fb=document.querySelectorAll('.fpics button');for(var fi=0;fi<fb.length;fi++)fb[fi].setAttribute('aria-pressed',fb[fi]===b)}
+  else if(a==='fs-save'){var fo={title:$('fs-title').value.trim(),wid:$('fs-wid').value.trim(),gruss:$('fs-gr').value.trim()};if(S.fsPic!=null)fo.pic=S.fsPic;setFS(fo);S.fsPic=null;closeSheet();render();toast('Gespeichert. Gilt für alle Filme.')}
+  else if(a==='fsel-open')openSheet(fselHTML());
+  else if(a==='fsel-fav'||a==='fsel-in'||a==='mem-fav'||a==='mem-film'){var fm=memById(id);if(fm){
+    if(a==='fsel-fav'||a==='mem-fav')fm.fav=!fm.fav;else fm.nofilm=!fm.nofilm;fm.upd=Date.now();save();S.filmDirty=true;
+    if(a==='mem-fav'||a==='mem-film'){render();openSheet(detailHTML(fm));toast(a==='mem-fav'?(fm.fav?'Als Lieblingsmoment markiert':'Kein Lieblingsmoment mehr'):(fm.nofilm?'Erscheint nicht mehr im Film':'Erscheint wieder im Film'))}
+    else{b.setAttribute('aria-pressed',a==='fsel-fav'?!!fm.fav:!fm.nofilm);var row=$('fsel-'+fm.id);if(row)row.classList.toggle('off',!!fm.nofilm);fselSum()}}}
   else if(a==='add-type'){recStop(true);camStop();S.add=newAdd(b.getAttribute('data-type'));var sg=document.querySelectorAll('.segb');for(var i=0;i<sg.length;i++)sg[i].setAttribute('aria-pressed',sg[i]===b);refreshCap()}
   else if(a==='rec')recToggle(b.getAttribute('data-for'));
   else if(a==='rit-photo'){var tg=b.getAttribute('data-v');closeSheet();S.add=newAdd('f',tg);openSheet(addHTML())}
@@ -2320,6 +2784,7 @@ document.addEventListener('click',function(e){
   else if(a==='film-speed'){var sp=[1,2,4];F.speed=sp[(sp.indexOf(F.speed)+1)%sp.length];b.textContent='Tempo '+F.speed+'×';F.idx=-1;filmUpdate()}
   else if(a==='music'){
     S.music=b.getAttribute('data-v');save();$('fmusic').innerHTML=musicChips();
+    if(F&&!F.playing&&F.t===0&&S.tab==='film'){render();window.scrollTo(0,document.body.scrollHeight)}
     if(F&&F.playing)musicStart(false);
     else if(S.music!=='aus'){musicStart(true);setTimeout(function(){if(!F||!F.playing)musicStop()},2400)}
   }
